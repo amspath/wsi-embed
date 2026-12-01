@@ -2066,15 +2066,15 @@ requires-dist = [
     { name = "torch" },
     { name = "ty", marker = "extra == 'dev'" },
     { name = "tyro" },
-    { name = "wsi-patching", git = "https://github.com/amspath/wsi-patching-pipeline?rev=e9aac8ce77bf7a93541df67ab3bc65a1f3e1b2a7" },
-    { name = "wsi-patching", extras = ["gpu"], marker = "extra == 'gpu'", git = "https://github.com/amspath/wsi-patching-pipeline?rev=e9aac8ce77bf7a93541df67ab3bc65a1f3e1b2a7" },
+    { name = "wsi-patching", specifier = ">=0.5.6" },
+    { name = "wsi-patching", extras = ["gpu"], marker = "extra == 'gpu'" },
 ]
 provides-extras = ["dev", "gpu"]
 
 [[package]]
 name = "wsi-patching"
-version = "0.5.5"
-source = { git = "https://github.com/amspath/wsi-patching-pipeline?rev=e9aac8ce77bf7a93541df67ab3bc65a1f3e1b2a7#e9aac8ce77bf7a93541df67ab3bc65a1f3e1b2a7" }
+version = "0.5.6"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastslide" },
     { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
@@ -2084,6 +2084,10 @@ dependencies = [
     { name = "pillow" },
     { name = "rtree" },
     { name = "webdataset" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/b4/bc/199543558acbb3a8ba0bd4709bafd8634fa5e3e4c3138496b4b1df85d9b1/wsi_patching-0.5.6.tar.gz", hash = "sha256:9e9d3b4689b12f90186b5a5c04b92ecbe414a7faaa05d891f96866c8900718f1", size = 5983978, upload-time = "2026-12-01T09:32:46.9Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/8a/bb/e5a1f3fc00b81185743fc7965833e26e418a77ba7dda58eca0a99f218bb5/wsi_patching-0.5.6-py3-none-any.whl", hash = "sha256:1fed3099782810ef91cbd32beb1dd82e8788bceb8e689463db0e5963aece43ac", size = 5824495, upload-time = "2026-12-01T09:32:45.214Z" },
 ]
 
 [package.optional-dependencies]

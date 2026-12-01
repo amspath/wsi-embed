@@ -23,7 +23,7 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
 ]
 dependencies = [
-    "wsi-patching",
+    "wsi-patching>=0.5.6",
     "torch",
     "timm",
     "huggingface_hub",
@@ -42,9 +42,6 @@ wsi-embed = "wsi_embed.cli:main"
 
 [project.urls]
 Repository = "https://github.com/amspath/wsi-embed"
-
-[tool.uv.sources]
-wsi-patching = { git = "https://github.com/amspath/wsi-patching-pipeline", rev = "e9aac8ce77bf7a93541df67ab3bc65a1f3e1b2a7" }
 
 [tool.hatch.version]
 source = "vcs"

@@ -7,7 +7,7 @@ from wsi_patching import NumpyStreamWriter, OtsuFilter, PatchExtractor, PenArtif
 def default_pipeline(slide: str, filters: bool = True):
     p = WSIGrid([slide], resolution=0.5, unit="mpp", use_gpu=False).then(PatchExtractor(tile_size=256, stride=256))
     if filters:
-        p = p.then(PenArtifactFilter()).then(OtsuFilter(min_tissue_fraction=0.05))
+        p = p.then(OtsuFilter(min_tissue_fraction=0.05)).then(PenArtifactFilter())
     return p.to(NumpyStreamWriter(layout="NHWC"))
 
 
