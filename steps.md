@@ -60,6 +60,8 @@ Things an agent cannot do alone. Each has a check the agent runs to see if it is
 
 G2 does not block: until a wsi-patching release exists, wsi-embed pins the PR commit through `[tool.uv.sources]`.
 
+G2 is cleared: wsi-patching v0.5.6 contains M0.4 to M0.6. wsi-embed depends on `wsi-patching>=0.5.6` from PyPI and needs no `[tool.uv.sources]` pin.
+
 ## Status
 
 | ID | Title | Depends on | Status |
@@ -67,9 +69,9 @@ G2 does not block: until a wsi-patching release exists, wsi-embed pins the PR co
 | M0.1 | Repo scaffold, CI and check script | | done |
 | M0.2 | Environment probe | M0.1 | done |
 | M0.3 | Synthetic slide fixtures | M0.1 | done |
-| M0.4 | Upstream: `EndOfStream(wsi_id)` and `on_slide_end` | M0.1 | todo |
-| M0.5 | Upstream: level-0 scale on `CollatedPatchBatch` | M0.4 | todo |
-| M0.6 | Upstream: `SlideFailed` event | M0.4 | todo |
+| M0.4 | Upstream: `EndOfStream(wsi_id)` and `on_slide_end` | M0.1 | done |
+| M0.5 | Upstream: level-0 scale on `CollatedPatchBatch` | M0.4 | done |
+| M0.6 | Upstream: `SlideFailed` event | M0.4 | done |
 | M0.7 | `EncoderSpec` | M0.1 | todo |
 | M0.8 | `Encoder` protocol and `wrap()` | M0.7 | todo |
 | M0.9 | Registry, entry points, `hf-hub:`, `vit-tiny-random` | M0.8 | todo |
@@ -799,3 +801,4 @@ Done when all pass and, after G4, the tag `v0.1.0` and the PyPI release exist.
 | 2026-12-01 | M0.3 | `OtsuFilter()` with defaults keeps every patch (`min_tissue_fraction=0.0`), so `blank_slide` yields 16 patches, not 0. Per-patch Otsu also gives about 0.5 tissue on noisy white background. | Measured tissue fractions: blank 0.0, tissue slide up to 0.62. | Fixture tests use `OtsuFilter(min_tissue_fraction=0.05)`. The plan's default pipeline needs a nonzero `min_tissue_fraction` in M1. |
 | 2026-12-01 | M0.3 | `PenArtifactFilter` crashes on an empty batch (`reshape(0, -1)`), so `OtsuFilter` then `PenArtifactFilter` fails on a slide where every patch is dropped. Upstream bug, filed as amspath/wsi-patching-pipeline#88. | Reproduced on wsi-patching e9aac8c. | Fixture tests ran `PenArtifactFilter` before `OtsuFilter`. Resolved 2026-12-01: fixed in wsi-patching 0.5.6, wsi-embed now depends on `wsi-patching>=0.5.6` from PyPI and the tests use the plan's order again. |
 | 2026-12-01 | M0.2 | torch 2.15's `libcudart.so.13` segfaults in `cudaGetDeviceCount` on the dev machine, in and out of the sandbox. Cause: the native Linux driver package `libnvidia-compute-580` is installed inside WSL. The WSL `libcuda` (Windows driver 597) then loads the native 580 `libnvidia-ptxjitcompiler.so.1`, and the mismatch crashes. Not a wsi-embed bug. | `LD_DEBUG=libs` traced the load. Preloading the WSL driver-store `libnvidia-ptxjitcompiler.so.1` makes torch see the GPU and run a kernel. | `env_check.py` probes GPUs in a subprocess and prints `cuda: error (...)` instead of crashing. Resolved 2026-12-01 by removing the native driver packages from WSL; the probe now finds the GPU. |
+| 2026-12-01 | M0.4 to M0.6 | The PR-commit pin in `[tool.uv.sources]` was not needed. | Opened amspath/wsi-patching-pipeline#87, #89, #90; all merged with green CI and released as v0.5.6. | wsi-embed depends on `wsi-patching>=0.5.6`. Final API: `EndOfStream.wsi_id`, `StreamWriterBase.on_slide_end(wsi_id)`, `CollatedPatchBatch.level0_scale`, `SlideFailed(wsi_id, error)` (a subclass of `EndOfStream`) and `StreamWriterBase.on_slide_failed(wsi_id, error)`. |
