@@ -1,3 +1,5 @@
+"""`wrap()`, `check_encoder()` and preprocessing against torchvision."""
+
 from dataclasses import replace
 
 import pytest

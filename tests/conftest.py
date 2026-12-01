@@ -1,3 +1,5 @@
+"""Shared fixtures: synthetic slides, a real test slide, and GPU test skipping."""
+
 from __future__ import annotations
 
 import subprocess

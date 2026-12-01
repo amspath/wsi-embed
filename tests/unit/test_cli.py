@@ -1,3 +1,5 @@
+"""The CLI entry point."""
+
 import wsi_embed
 from wsi_embed.cli import main
 

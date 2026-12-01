@@ -1,3 +1,5 @@
+"""Encoder registry: names, entry points, `hf-hub:` and `vit-tiny-random`."""
+
 from dataclasses import replace
 
 import pytest

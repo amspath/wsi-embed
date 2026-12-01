@@ -1,3 +1,5 @@
+"""The CPU oracle agrees with the patching dry run."""
+
 import numpy as np
 from oracle import oracle
 

@@ -1,3 +1,5 @@
+"""wsi-embed: patch whole slide images and embed the patches with pathology foundation models."""
+
 from importlib.metadata import PackageNotFoundError, version
 
 from wsi_embed.encoders.registry import list_encoders, load_encoder, register_encoder

@@ -1,3 +1,5 @@
+"""Encoder registry: register, list and load encoders by name, from presets, entry points or the timm hub."""
+
 from __future__ import annotations
 
 from collections.abc import Callable

@@ -1,3 +1,5 @@
+"""`EncoderSpec` says how an encoder reads and preprocesses tiles. `Encoder` and `wrap()` define the model."""
+
 from __future__ import annotations
 
 import re

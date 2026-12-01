@@ -1,3 +1,5 @@
+"""Built-in presets. Importing this package imports and registers every preset module in it."""
+
 import importlib
 import pkgutil
 

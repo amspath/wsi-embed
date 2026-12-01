@@ -1,3 +1,5 @@
+"""`EmbedConfig` YAML round-trip and the config hash."""
+
 import subprocess
 import sys
 from dataclasses import fields, replace

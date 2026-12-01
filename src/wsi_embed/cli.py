@@ -1,3 +1,5 @@
+"""The `wsi-embed` command line entry point."""
+
 from wsi_embed import __version__
 
 

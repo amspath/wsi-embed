@@ -1,3 +1,5 @@
+"""Run config with YAML round-trip, and the per-encoder hash of everything that changes the features on disk."""
+
 from __future__ import annotations
 
 import hashlib

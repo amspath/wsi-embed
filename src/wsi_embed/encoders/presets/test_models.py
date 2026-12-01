@@ -1,3 +1,5 @@
+"""Tiny random-weight encoders for tests. They need no download."""
+
 import timm
 import torch
 

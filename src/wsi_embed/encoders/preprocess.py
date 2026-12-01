@@ -1,3 +1,5 @@
+"""Turn uint8 tiles into model input: resize, center crop and normalize, as the encoder spec says."""
+
 from __future__ import annotations
 
 from typing import TYPE_CHECKING

@@ -1,3 +1,5 @@
+"""`Embedder` and the default patching pipeline built from an encoder spec."""
+
 from __future__ import annotations
 
 from collections.abc import Sequence

@@ -1,3 +1,5 @@
+"""The synthetic slide fixtures behave as the tests expect."""
+
 import numpy as np
 import pytest
 from fastslide import FastSlide

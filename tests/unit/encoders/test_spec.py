@@ -1,3 +1,5 @@
+"""`EncoderSpec` validation rules and dict round-trip."""
+
 from dataclasses import replace
 
 import pytest
