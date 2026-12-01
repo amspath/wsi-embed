@@ -31,7 +31,7 @@ def oracle(slide: str, enc: Encoder) -> OracleResult:
     spec = enc.spec
     feats, coords, scale = [torch.empty(0, spec.embed_dim)], [np.empty((0, 2))], 1.0
     for imgs, c, scale in default_pipeline([slide], spec, use_gpu=False).to(RawWriter()).stream(num_workers=1):
-        feats.append(enc.forward(enc.preprocess(torch.from_numpy(imgs).permute(0, 3, 1, 2))))
+        feats.append(enc(enc.preprocess(torch.from_numpy(imgs).permute(0, 3, 1, 2))))
         coords.append(c * scale)
     return OracleResult(
         torch.cat(feats), np.rint(np.concatenate(coords)).astype(np.int64), round(spec.tile_size * scale)

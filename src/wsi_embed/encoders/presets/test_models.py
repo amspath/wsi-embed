@@ -27,4 +27,4 @@ def vit_tiny_random() -> WrappedEncoder:
     with torch.random.fork_rng():
         torch.manual_seed(0)
         model = timm.create_model("vit_tiny_patch16_224", pretrained=False, img_size=64, num_classes=0)
-    return wrap(model.eval(), VIT_TINY_RANDOM)
+    return wrap(model, VIT_TINY_RANDOM)

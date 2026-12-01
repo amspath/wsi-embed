@@ -58,6 +58,6 @@ def test_vit_tiny_random_is_deterministic():
     a, b = load_encoder("vit-tiny-random"), load_encoder("vit-tiny-random")
     x = torch.randint(0, 256, (3, 3, 64, 64), dtype=torch.uint8)
     with torch.no_grad():
-        out = a.forward(a.preprocess(x))
+        out = a(a.preprocess(x))
         assert out.shape == (3, 192)
-        assert torch.equal(out, b.forward(b.preprocess(x)))
+        assert torch.equal(out, b(b.preprocess(x)))

@@ -19,8 +19,19 @@ def test_wrap_gives_b_d():
     enc = wrap(tiny(8), SPEC)
     assert isinstance(enc, Encoder)
     x = torch.randint(0, 256, (5, 3, 48, 48), dtype=torch.uint8)
-    assert enc.forward(enc.preprocess(x)).shape == (5, 8)
+    assert enc(enc.preprocess(x)).shape == (5, 8)
     check_encoder(enc)
+
+
+def test_wrap_sets_eval_mode():
+    assert not wrap(nn.Dropout(), SPEC).module.training
+
+
+def test_check_encoder_fires_forward_hooks():
+    enc, seen = wrap(tiny(8), SPEC), []
+    enc.register_forward_hook(lambda m, i, o: seen.append(o.shape))
+    check_encoder(enc)
+    assert seen == [(2, 8)]
 
 
 def test_check_encoder_wrong_dim():

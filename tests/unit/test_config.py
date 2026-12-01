@@ -1,11 +1,11 @@
 import subprocess
 import sys
-from dataclasses import replace
+from dataclasses import fields, replace
 
 import pytest
 import torch
 
-from wsi_embed.config import EmbedConfig, config_hash, describe_pipeline
+from wsi_embed.config import SPEC_IGNORED, EmbedConfig, config_hash, describe_pipeline
 from wsi_embed.encoders.presets.test_models import VIT_TINY_RANDOM as SPEC
 from wsi_embed.engine.embedder import default_pipeline
 
@@ -53,27 +53,28 @@ def test_describe_pipeline_drops_paths_and_speed_knobs():
     assert not {"slides", "use_gpu", "batch_size", "max_window_size"} & {k for s in desc for k in s}
 
 
-@pytest.mark.parametrize(
-    "change",
-    [
-        {"name": "other"},
-        {"embed_dim": 191},
-        {"mpp": 0.25},
-        {"tile_size": 128, "interpolation": "bilinear"},
-        {"input_size": 32, "interpolation": "bilinear"},
-        {"interpolation": "bilinear"},
-        {"center_crop": True},
-        {"mean": (0.5, 0.5, 0.5)},
-        {"std": (0.5, 0.5, 0.5)},
-        {"autocast_dtype": torch.float16},
-        {"nested_dims": (96,)},
-        {"hub_repo": "org/x"},
-        {"hub_revision": "0" * 40},
-        {"preset_version": 2},
-    ],
-)
-def test_spec_change_changes_hash(change):
-    assert h(replace(SPEC, **change), patching()) != GOLDEN
+FEATURE_CHANGES = {
+    "name": {"name": "other"},
+    "embed_dim": {"embed_dim": 191},
+    "mpp": {"mpp": 0.25},
+    "tile_size": {"tile_size": 128, "interpolation": "bilinear"},
+    "input_size": {"input_size": 32, "interpolation": "bilinear"},
+    "interpolation": {"interpolation": "bilinear"},
+    "center_crop": {"center_crop": True},
+    "mean": {"mean": (0.5, 0.5, 0.5)},
+    "std": {"std": (0.5, 0.5, 0.5)},
+    "autocast_dtype": {"autocast_dtype": torch.float16},
+    "nested_dims": {"nested_dims": (96,)},
+    "hub_repo": {"hub_repo": "org/x"},
+    "hub_revision": {"hub_revision": "0" * 40},
+    "preset_version": {"preset_version": 2},
+}
+
+
+def test_every_feature_field_changes_hash():
+    assert set(FEATURE_CHANGES) == {f.name for f in fields(SPEC)} - set(SPEC_IGNORED)
+    for change in FEATURE_CHANGES.values():
+        assert h(replace(SPEC, **change), patching()) != GOLDEN, change
 
 
 def test_other_feature_inputs_change_hash():

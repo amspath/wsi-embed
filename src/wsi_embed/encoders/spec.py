@@ -88,6 +88,10 @@ class EncoderSpec:
 class Encoder(Protocol):
     spec: EncoderSpec
 
+    def __call__(self, x: Tensor) -> Tensor:
+        """Runs `forward` with module hooks. Callers use this, not `forward`."""
+        ...
+
     def forward(self, x: Tensor) -> Tensor:
         """(B, 3, S, S) preprocessed float -> (B, embed_dim)."""
         ...
@@ -111,7 +115,7 @@ class WrappedEncoder(nn.Module):
 
 
 def wrap(module: nn.Module, spec: EncoderSpec) -> WrappedEncoder:
-    return WrappedEncoder(module, spec)
+    return WrappedEncoder(module, spec).eval()
 
 
 @torch.no_grad()
@@ -119,6 +123,6 @@ def check_encoder(enc: Encoder, device: str | torch.device = "cpu", batch: int =
     """Run one dummy batch. Raises ValueError unless the output is (batch, embed_dim)."""
     s = enc.spec
     x = torch.randint(0, 256, (batch, 3, s.tile_size, s.tile_size), dtype=torch.uint8, device=device)
-    shape, want = tuple(enc.forward(enc.preprocess(x)).shape), (batch, s.embed_dim)
+    shape, want = tuple(enc(enc.preprocess(x)).shape), (batch, s.embed_dim)
     if shape != want:
         raise ValueError(f"encoder {s.name!r}: expected output shape {want}, got {shape}")

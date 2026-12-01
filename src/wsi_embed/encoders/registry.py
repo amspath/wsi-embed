@@ -67,4 +67,4 @@ def _hf_hub(name: str, spec: EncoderSpec | None = None, **kwargs: Any) -> Encode
         raise ValueError(f"{name!r} needs spec=EncoderSpec(...): a hub model has no known preprocessing or mpp")
     import timm
 
-    return wrap(timm.create_model(name, pretrained=True, num_classes=0, **kwargs).eval(), spec)
+    return wrap(timm.create_model(name, pretrained=True, num_classes=0, **kwargs), spec)

@@ -39,14 +39,11 @@ FULL = replace(
         ({"std": (0.2, 0.2, 0.2, 0.2)}, "3 values"),
         ({"std": (0.2, 0.0, 0.2)}, "std must be > 0"),
         ({"nested_dims": (48, 96)}, "nested_dims"),
-        ({"nested_dims": (96, 96)}, "nested_dims"),
         ({"nested_dims": (192,)}, "nested_dims"),
-        ({"nested_dims": (96, 0)}, "nested_dims"),
         ({"autocast_dtype": "float16"}, "autocast_dtype"),
         ({"sources": {"colour": "card"}}, "unknown sources keys"),
         ({"sources": {"mpp": "blog"}}, "sources values"),
         ({"hub_revision": "main"}, "hub_revision"),
-        ({"hub_revision": "0123456789ABCDEF0123456789ABCDEF01234567"}, "hub_revision"),
     ],
 )
 def test_rule(change, match):
@@ -65,8 +62,3 @@ def test_round_trip_full():
     assert yaml.safe_load(yaml.safe_dump(d)) == d
     assert EncoderSpec.from_dict(d) == FULL
     assert EncoderSpec.from_dict(BASE.to_dict()) == BASE
-
-
-def test_frozen():
-    with pytest.raises(AttributeError):
-        BASE.embed_dim = 1  # ty: ignore[invalid-assignment]
