@@ -64,9 +64,9 @@ G2 does not block: until a wsi-patching release exists, wsi-embed pins the PR co
 
 | ID | Title | Depends on | Status |
 |---|---|---|---|
-| M0.1 | Repo scaffold, CI and check script | | todo |
-| M0.2 | Environment probe | M0.1 | todo |
-| M0.3 | Synthetic slide fixtures | M0.1 | todo |
+| M0.1 | Repo scaffold, CI and check script | | done |
+| M0.2 | Environment probe | M0.1 | done |
+| M0.3 | Synthetic slide fixtures | M0.1 | done |
 | M0.4 | Upstream: `EndOfStream(wsi_id)` and `on_slide_end` | M0.1 | todo |
 | M0.5 | Upstream: level-0 scale on `CollatedPatchBatch` | M0.4 | todo |
 | M0.6 | Upstream: `SlideFailed` event | M0.4 | todo |
@@ -796,3 +796,6 @@ Done when all pass and, after G4, the tag `v0.1.0` and the PyPI release exist.
 
 | Date | Step | What failed | Tried | Done instead |
 |---|---|---|---|---|
+| 2026-12-01 | M0.3 | `OtsuFilter()` with defaults keeps every patch (`min_tissue_fraction=0.0`), so `blank_slide` yields 16 patches, not 0. Per-patch Otsu also gives about 0.5 tissue on noisy white background. | Measured tissue fractions: blank 0.0, tissue slide up to 0.62. | Fixture tests use `OtsuFilter(min_tissue_fraction=0.05)`. The plan's default pipeline needs a nonzero `min_tissue_fraction` in M1. |
+| 2026-12-01 | M0.3 | `PenArtifactFilter` crashes on an empty batch (`reshape(0, -1)`), so `OtsuFilter` then `PenArtifactFilter` fails on a slide where every patch is dropped. Upstream bug, filed as amspath/wsi-patching-pipeline#88. | Reproduced on wsi-patching e9aac8c. | Fixture tests run `PenArtifactFilter` before `OtsuFilter`. Restore the plan's order once #88 is fixed and the pin moves. |
+| 2026-12-01 | M0.2 | In the agent sandbox, torch 2.15's bundled `libcudart.so.13` segfaults in `cudaGetDeviceCount`. The driver itself works (`cuInit`, `cuDeviceGetCount` via ctypes and `cuda.bindings` report 1 GPU). | Isolated with faulthandler and direct ctypes calls. | `env_check.py` probes GPUs in a subprocess and prints `cuda: error (...)` instead of crashing. "GPU found" not confirmed from the sandbox; needs a run outside it. |
