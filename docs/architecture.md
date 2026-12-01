@@ -39,34 +39,6 @@ slides -> wsi-patching producers (one thread per slide)
 
 Only one thread calls the models, always with the same batch size. That keeps the GPU busy and makes `torch.compile` work.
 
-## Where things live
-
-Status: **built** means it exists now. **Planned** means it is an empty file waiting for its step.
-
-| Module | What it holds | Status |
-|---|---|---|
-| `encoders/spec.py` | `EncoderSpec`, `Encoder`, `wrap()`, `check_encoder()` | built |
-| `encoders/preprocess.py` | resize, center crop, normalize | built (CPU), GPU in M1.3 |
-| `encoders/registry.py` | `register_encoder`, `load_encoder`, `list_encoders` | built |
-| `encoders/presets/` | one module per model family, imported on first registry use | `vit-tiny-random` only; real presets in M3 |
-| `config.py` | `EmbedConfig` (YAML), `describe_pipeline()`, `config_hash()` | built |
-| `engine/embedder.py` | `default_pipeline()`; later `Embedder` | partly built, M1.5 |
-| `engine/sink.py` | wsi-patching writer that yields raw batches and slide events | M1.1 |
-| `engine/batcher.py` | cross-slide batching and per-slide reassembly | M1.2 |
-| `engine/runtime.py` | device, precision, warmup, async copies | M1.4 |
-| `engine/signals.py` | clean stop on SIGTERM / SIGINT | M2.5 |
-| `io/_h5.py` | one HDF5 file per slide and encoder | M2.1 |
-| `io/manifest.py` | JSONL log of done and failed slides, resume planning | M2.2 |
-| `io/dataset.py` | `FeatureDataset` for training | M2.8 |
-| `cli.py` | `wsi-embed` command | stub, M2.7 |
-
-## Tests
-
-- `tests/unit`: fast, pure logic. `tests/integration`: real pipelines on small synthetic slides from [tests/conftest.py](../tests/conftest.py).
-- All CPU tests use `vit-tiny-random`: a tiny ViT with fixed random weights, 64 px tiles, no download.
-- Markers: `gpu`, `gated` (needs gated Hugging Face weights), `slow`, `benchmark`, `multigpu`. By default `gated`, `slow`, `benchmark` and `multigpu` tests are left out, and `gpu` tests run only when a GPU is found.
-- `./scripts/check.sh` runs lint, format, types and both test folders. It must pass before every PR.
-
 ## Adding an encoder
 
 ```python
