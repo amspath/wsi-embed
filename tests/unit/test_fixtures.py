@@ -43,7 +43,7 @@ def test_quadrant_slide_colors(quadrant_slide):
 
 
 def test_cohort_is_distinct(cohort):
-    first = [FastSlide.from_file_path(s).read_region((0, 0), 0, (1024, 1024)) for s in cohort]
+    first = [np.asarray(FastSlide.from_file_path(s).read_region((0, 0), 0, (1024, 1024))) for s in cohort]
     assert len(cohort) == 5
     assert all(not np.array_equal(first[0], f) for f in first[1:])
 
