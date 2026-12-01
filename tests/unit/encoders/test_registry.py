@@ -1,0 +1,63 @@
+from dataclasses import replace
+
+import pytest
+import torch
+from torch import nn
+
+from wsi_embed import list_encoders, load_encoder, register_encoder, wrap
+from wsi_embed.encoders import registry
+from wsi_embed.encoders.presets.test_models import VIT_TINY_RANDOM
+
+
+@pytest.fixture(autouse=True)
+def isolated(monkeypatch):
+    registry._discover()
+    monkeypatch.setattr(registry, "_factories", dict(registry._factories))
+    monkeypatch.setattr(registry, "_test_only", set(registry._test_only))
+
+
+def test_duplicate_name_raises():
+    register_encoder("dup")(load_encoder)
+    with pytest.raises(ValueError, match="'dup' is already registered"):
+        register_encoder("dup")(load_encoder)
+
+
+def test_unknown_name_suggests_close_matches():
+    with pytest.raises(ValueError, match="Did you mean vit-tiny-random"):
+        load_encoder("vit-tiny-randm")
+
+
+def test_entry_point_registers_and_loads(monkeypatch):
+    spec = replace(VIT_TINY_RANDOM, name="plugin-enc", embed_dim=3)
+
+    class FakeEP:
+        name = "plugin-enc"
+
+        def load(self):
+            return lambda scale=1: wrap(nn.Identity(), replace(spec, mpp=0.5 * scale))
+
+    monkeypatch.setattr(
+        registry, "entry_points", lambda group: [FakeEP()] if group == registry.ENTRY_POINT_GROUP else []
+    )
+    monkeypatch.setattr(registry, "_discovered", False)
+    monkeypatch.setattr(registry, "_factories", {})
+    assert ("plugin-enc", False) in list_encoders()
+    assert load_encoder("plugin-enc", scale=2).spec.mpp == 1.0
+
+
+def test_hf_hub_needs_spec():
+    with pytest.raises(ValueError, match="needs spec="):
+        load_encoder("hf-hub:org/model")
+
+
+def test_vit_tiny_random_is_test_only():
+    assert ("vit-tiny-random", True) in list_encoders()
+
+
+def test_vit_tiny_random_is_deterministic():
+    a, b = load_encoder("vit-tiny-random"), load_encoder("vit-tiny-random")
+    x = torch.randint(0, 256, (3, 3, 64, 64), dtype=torch.uint8)
+    with torch.no_grad():
+        out = a.forward(a.preprocess(x))
+        assert out.shape == (3, 192)
+        assert torch.equal(out, b.forward(b.preprocess(x)))

@@ -1,6 +1,11 @@
 from importlib.metadata import PackageNotFoundError, version
 
+from wsi_embed.encoders.registry import list_encoders, load_encoder, register_encoder
+from wsi_embed.encoders.spec import Encoder, EncoderSpec, check_encoder, wrap
+
 try:
     __version__ = version("wsi-embed")
 except PackageNotFoundError:
     __version__ = "0.0.0"
+
+__all__ = ["Encoder", "EncoderSpec", "check_encoder", "list_encoders", "load_encoder", "register_encoder", "wrap"]

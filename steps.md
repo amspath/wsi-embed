@@ -72,11 +72,11 @@ G2 is cleared: wsi-patching v0.5.6 contains M0.4 to M0.6. wsi-embed depends on `
 | M0.4 | Upstream: `EndOfStream(wsi_id)` and `on_slide_end` | M0.1 | done |
 | M0.5 | Upstream: level-0 scale on `CollatedPatchBatch` | M0.4 | done |
 | M0.6 | Upstream: `SlideFailed` event | M0.4 | done |
-| M0.7 | `EncoderSpec` | M0.1 | todo |
-| M0.8 | `Encoder` protocol and `wrap()` | M0.7 | todo |
-| M0.9 | Registry, entry points, `hf-hub:`, `vit-tiny-random` | M0.8 | todo |
-| M0.10 | Config dataclasses, YAML, config hash | M0.7 | todo |
-| M0.11 | CPU reference path (test oracle) | M0.3, M0.5, M0.9 | todo |
+| M0.7 | `EncoderSpec` | M0.1 | done |
+| M0.8 | `Encoder` protocol and `wrap()` | M0.7 | done |
+| M0.9 | Registry, entry points, `hf-hub:`, `vit-tiny-random` | M0.8 | done |
+| M0.10 | Config dataclasses, YAML, config hash | M0.7 | done |
+| M0.11 | CPU reference path (test oracle) | M0.3, M0.5, M0.9 | done |
 | M1.1 | Sink | M0.4, M0.5, M0.6 | todo |
 | M1.2 | Cross-slide batcher and reassembler | M0.1 | todo |
 | M1.3 | GPU preprocessing and DLPack | M0.7 | todo |
@@ -802,3 +802,6 @@ Done when all pass and, after G4, the tag `v0.1.0` and the PyPI release exist.
 | 2026-12-01 | M0.3 | `PenArtifactFilter` crashes on an empty batch (`reshape(0, -1)`), so `OtsuFilter` then `PenArtifactFilter` fails on a slide where every patch is dropped. Upstream bug, filed as amspath/wsi-patching-pipeline#88. | Reproduced on wsi-patching e9aac8c. | Fixture tests ran `PenArtifactFilter` before `OtsuFilter`. Resolved 2026-12-01: fixed in wsi-patching 0.5.6, wsi-embed now depends on `wsi-patching>=0.5.6` from PyPI and the tests use the plan's order again. |
 | 2026-12-01 | M0.2 | torch 2.15's `libcudart.so.13` segfaults in `cudaGetDeviceCount` on the dev machine, in and out of the sandbox. Cause: the native Linux driver package `libnvidia-compute-580` is installed inside WSL. The WSL `libcuda` (Windows driver 597) then loads the native 580 `libnvidia-ptxjitcompiler.so.1`, and the mismatch crashes. Not a wsi-embed bug. | `LD_DEBUG=libs` traced the load. Preloading the WSL driver-store `libnvidia-ptxjitcompiler.so.1` makes torch see the GPU and run a kernel. | `env_check.py` probes GPUs in a subprocess and prints `cuda: error (...)` instead of crashing. Resolved 2026-12-01 by removing the native driver packages from WSL; the probe now finds the GPU. |
 | 2026-12-01 | M0.4 to M0.6 | The PR-commit pin in `[tool.uv.sources]` was not needed. | Opened amspath/wsi-patching-pipeline#87, #89, #90; all merged with green CI and released as v0.5.6. | wsi-embed depends on `wsi-patching>=0.5.6`. Final API: `EndOfStream.wsi_id`, `StreamWriterBase.on_slide_end(wsi_id)`, `CollatedPatchBatch.level0_scale`, `SlideFailed(wsi_id, error)` (a subclass of `EndOfStream`) and `StreamWriterBase.on_slide_failed(wsi_id, error)`. |
+| 2026-12-01 | M0.10, M0.11 | The plan's default pipeline uses `OtsuFilter()`, which keeps every patch (see the M0.3 row). | Same measurement as M0.3. | `default_pipeline` in `engine/embedder.py` uses `OtsuFilter(min_tissue_fraction=0.05)`. The value is in the config hash. |
+| 2026-12-01 | M0.8 | `EncoderSpec` has no antialias field, but `resnet50-tv` needs "bilinear with antialias". | Matched torchvision v2 `Resize`, which antialiases by default. | `preprocess` always antialiases `bilinear` and `bicubic`. M1.3 and M3.1 revisit this if a preset needs it off. |
+| 2026-12-01 | M0.7 | The rule "`none` requires `tile_size == input_size` unless `center_crop`" allows a crop larger than the tile. | | With `none` and `center_crop`, `tile_size` must also be greater than `input_size`. |
