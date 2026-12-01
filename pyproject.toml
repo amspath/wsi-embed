@@ -1,0 +1,89 @@
+[build-system]
+requires = ["hatchling>=1.25", "hatch-vcs"]
+build-backend = "hatchling.build"
+
+[project]
+name = "wsi-embed"
+dynamic = ["version"]
+description = "Patch whole slide images and embed the patches with pathology foundation models."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [{ name = "Robin van Hoorn", email = "r.d.vanhoorn@amsterdamumc.nl" }]
+keywords = ["digital pathology", "whole slide image", "WSI", "embedding", "foundation model", "deep learning"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "Topic :: Scientific/Engineering :: Medical Science Apps.",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "License :: OSI Approved :: MIT License",
+]
+dependencies = [
+    "wsi-patching>=0.5.6",
+    "torch",
+    "timm",
+    "huggingface_hub",
+    "h5py",
+    "pyyaml",
+    "tyro",
+    "numpy",
+]
+
+[project.optional-dependencies]
+gpu = ["wsi-patching[gpu]", 'cupy-cuda12x; platform_system != "Darwin"']
+dev = ["ruff", "ty", "pytest", "tifffile", "hypothesis", "pytest-benchmark", "mkdocs-material"]
+
+[project.scripts]
+wsi-embed = "wsi_embed.cli:main"
+
+[project.urls]
+Repository = "https://github.com/amspath/wsi-embed"
+
+[tool.hatch.version]
+source = "vcs"
+fallback-version = "0.0.0"
+
+[tool.hatch.version.raw-options]
+version_scheme = "guess-next-dev"
+local_scheme = "node-and-date"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/wsi_embed"]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = [".upstream", ".claude", "*.md"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+skip-magic-trailing-comma = true
+docstring-code-format = false
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+ignore = ["E731"]
+
+[tool.ruff.lint.isort]
+split-on-trailing-comma = false
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**/*.py" = ["E402"]
+
+[tool.ty.src]
+exclude = ["examples", ".upstream", ".claude"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit"]
+addopts = ["-ra", "--strict-markers", "--strict-config", "-q", "-m", "not gated and not slow and not benchmark and not multigpu"]
+markers = [
+    "gpu: needs CUDA and cupy",
+    "gated: needs gated HF weights and an HF_TOKEN with access",
+    "slow: over 30 s",
+    "benchmark: throughput runs",
+    "multigpu: needs 2 or more GPUs",
+]
