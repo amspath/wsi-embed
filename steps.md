@@ -11,7 +11,7 @@ plan.md is the source of truth for design. This file is the source of truth for 
 3. Create branch `step/<id>-<slug>` from `main`.
 4. Write the tests under **Check** first where practical. Then build.
 5. Run the step's checks and `scripts/check.sh`. All must pass. Never weaken, skip, xfail or delete a check to make it pass.
-6. Set the step's status to `done` in the status table, in the same branch.
+6. Set the step's status to `done` in the status table, in the same branch. If the step builds a module, update its row in [docs/architecture.md](docs/architecture.md).
 7. Commit as `<id>: <title>`. Run `git push origin HEAD`, then `gh pr create --head <branch>`. Paste the check output into the PR body.
 8. After merge, run `scripts/check.sh` on `main` once more.
 
