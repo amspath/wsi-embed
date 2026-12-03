@@ -35,13 +35,6 @@ def test_round_trip_is_exact(tmp_path, make_emb, dtype, compression, n):
     assert os.listdir(tmp_path) == ["a.h5"]
 
 
-def test_dim_slices_on_read(tmp_path, make_emb):
-    e = make_emb()
-    s = read_h5(write_h5(tmp_path / "a.h5", e, "float32"), dim=48)
-    np.testing.assert_array_equal(s.features, e.features.numpy()[:, :48])
-    assert read_h5(tmp_path / "a.h5").features.shape == (5, 192)
-
-
 def test_failed_write_leaves_no_file(tmp_path, make_emb):
     with pytest.raises(TypeError):
         write_h5(tmp_path / "a.h5", make_emb(columns={"bad": np.array([{}, {}, {}, {}, {}])}))

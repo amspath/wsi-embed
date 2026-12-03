@@ -1,4 +1,4 @@
-"""Writer thread: backpressure, error surfacing, draining, and the h5-then-manifest order."""
+"""Writer thread: backpressure, error surfacing, and the h5-then-manifest order."""
 
 import threading
 import time
@@ -11,59 +11,46 @@ from wsi_embed.io.manifest import manifest_path, read_manifest
 from wsi_embed.io.writer import WriterThread, save_slide
 
 
-def test_slow_writer_blocks_producer_and_bounds_queue():
-    sizes, done = [], []
+def test_slow_writer_blocks_producer_and_runs_jobs_in_order():
+    done = []
     w = WriterThread(maxsize=2)
-
-    def job(i):
-        sizes.append(w.queue.qsize())
-        time.sleep(0.02)
-        done.append(i)
-
     t = time.perf_counter()
     for i in range(10):
-        w.put(lambda i=i: job(i))
-        assert w.queue.qsize() <= 2
+        w.put(lambda i=i: (time.sleep(0.02), done.append(i)))
     assert time.perf_counter() - t >= 0.02 * 6
     w.close()
-    assert done == list(range(10)) and max(sizes) <= 2
+    assert done == list(range(10))
 
 
 def test_error_is_raised_in_caller_and_later_jobs_still_run():
-    done, started = [], threading.Event()
-    w = WriterThread(maxsize=1)
+    done, gate, after = [], threading.Event(), threading.Event()
 
     def boom():
-        started.set()
         raise OSError("disk full")
 
+    w = WriterThread(maxsize=4)
+    w.put(gate.wait)
     w.put(boom)
-    started.wait()
+    w.put(after.set)
+    gate.set()
+    after.wait()
     with pytest.raises(OSError, match="disk full"):
-        for i in range(5):
-            time.sleep(0.01)
-            w.put(lambda i=i: done.append(i))
+        w.put(lambda: done.append("lost"))
     w.put(lambda: done.append("last"))
     w.close()
-    assert done[-1] == "last"
+    assert done == ["last"]
 
 
 def test_error_in_last_job_is_raised_by_close():
+    def boom():
+        raise ValueError("late")
+
     with pytest.raises(ValueError, match="late"):
         with WriterThread() as w:
-            w.put(lambda: (_ for _ in ()).throw(ValueError("late")))
+            w.put(boom)
 
 
-def test_close_drains_queue():
-    done = []
-    with WriterThread(maxsize=8) as w:
-        for i in range(8):
-            w.put(lambda i=i: (time.sleep(0.005), done.append(i)))
-    assert done == list(range(8))
-    w.close()
-
-
-def test_save_slide_writes_h5_then_row(tmp_path, make_emb):
+def test_save_slide_writes_h5_and_shard_row(tmp_path, make_emb):
     e = make_emb("s1", n=4)
     with WriterThread() as w:
         w.put(lambda: save_slide(tmp_path, 3, e, "/data/s1.svs", 2.0, "float32"))

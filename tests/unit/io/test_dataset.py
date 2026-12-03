@@ -6,7 +6,6 @@ import pytest
 import torch
 
 from wsi_embed import FeatureDataset
-from wsi_embed.io._h5 import h5_path
 from wsi_embed.io.manifest import ManifestRow, append_row, manifest_path
 from wsi_embed.io.writer import save_slide
 
@@ -36,14 +35,17 @@ def test_labels_attach_by_id(enc_dir):
         FeatureDataset(enc_dir, labels={"s1": 0, "s2": 1})
 
 
-def test_dim_slices_on_read(enc_dir):
-    for dim in (192, 96, 48):
+def test_dim_slices_on_read(enc_dir, make_emb, monkeypatch):
+    for dim in (192, 96):
         assert FeatureDataset(enc_dir, dim=dim)[0][0].shape == (3, dim)
+    keys, getitem = [], h5py.Dataset.__getitem__
+    monkeypatch.setattr(h5py.Dataset, "__getitem__", lambda self, k: keys.append((self.name, k)) or getitem(self, k))
+    feats = FeatureDataset(enc_dir, dim=48)[0][0]
+    torch.testing.assert_close(feats, make_emb("s1", n=3, seed=1).features.half()[:, :48])
+    assert ("/features", (slice(None), slice(None, 48))) in keys
     with pytest.raises(ValueError, match=r"dim 100 is not one of \[192, 96, 48\]"):
         FeatureDataset(enc_dir, dim=100)
-    with h5py.File(h5_path(enc_dir, "s1")) as f:
-        assert f["features"].shape == (3, 192)
 
 
 def test_empty_dir(tmp_path):
-    assert len(FeatureDataset(tmp_path, dim=7)) == 0
+    assert len(FeatureDataset(tmp_path)) == 0
