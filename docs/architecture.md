@@ -21,7 +21,7 @@ Reading, tissue filtering and patching come from [wsi-patching](https://github.c
 
 **Registry**: encoders have names. `load_encoder("uni2-h")` builds a preset. `load_encoder("hf-hub:org/model", spec=...)` builds any timm hub model. `@register_encoder("name")` adds your own, and other packages can add theirs through the `wsi_embed.encoders` entry point. Variants get their own names (`virchow2`, `virchow2-cls`), so a name always identifies the features.
 
-**Patching pipeline**: a wsi-patching pipeline. By default it is built from the spec: read at `spec.mpp`, cut a grid of `spec.tile_size` tiles, drop background with Otsu, drop pen marks. You can pass your own pipeline instead.
+**Patching pipeline**: a wsi-patching pipeline. By default it is built from the spec: read at `spec.mpp`, cut a grid of `spec.tile_size` tiles, drop glass with a low-contrast filter, drop remaining background with Otsu, drop pen marks. You can pass your own pipeline instead.
 
 **Config hash**: a short hash of everything that changes the numbers on disk. That is the spec (minus license and sources), the patching pipeline, precision and output dtype. Batch size, workers and paths do not count. A run refuses to write into an output folder made with a different hash.
 
@@ -30,12 +30,15 @@ Reading, tissue filtering and patching come from [wsi-patching](https://github.c
 ## Data flow
 
 ```
-slides -> wsi-patching producers (one thread per slide)
-       -> sink (raw patch batches + slide end / failed events)
-       -> batcher (fixed batch size across slides)
-       -> preprocess -> model -> copy to CPU
+slides -> wsi-patching producers (one thread and one CUDA stream per slide: read, upload, filter)
+       -> queue of patch batches, each with a ready event
+consumer thread (one):
+       -> sink: make the model stream wait on the ready event, rebatch to a fixed size across slides
+       -> preprocess -> model -> async copy to CPU
        -> reassemble per slide -> SlideEmbedding, or the writer thread -> HDF5 + manifest
 ```
+
+The producers and the model each run on their own CUDA stream, so patching keeps its speed while the model uses the GPU. The handoff is a GPU-side wait on each batch's ready event, so the consumer thread never blocks on patching. The sink and the batcher are one stage in the consumer thread. They are separate modules only so the batching logic can be tested without slides.
 
 Only one thread calls the models, always with the same batch size. That keeps the GPU busy and makes `torch.compile` work.
 

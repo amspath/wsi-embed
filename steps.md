@@ -60,7 +60,7 @@ Things an agent cannot do alone. Each has a check the agent runs to see if it is
 
 G2 does not block: until a wsi-patching release exists, wsi-embed pins the PR commit through `[tool.uv.sources]`.
 
-G2 is cleared: wsi-patching v0.5.6 contains M0.4 to M0.6. wsi-embed depends on `wsi-patching>=0.5.6` from PyPI and needs no `[tool.uv.sources]` pin.
+G2 is cleared: wsi-patching v0.5.6 contains M0.4 to M0.6, and v0.6.0 adds producer CUDA streams with a `ready_event` per batch. wsi-embed depends on `wsi-patching>=0.6.0` from PyPI and needs no `[tool.uv.sources]` pin.
 
 ## Status
 
@@ -324,7 +324,7 @@ Done when: on `tissue_slide` the oracle returns `N > 0` rows equal to the patch 
 
 Files: `engine/sink.py`, tests.
 
-Build a `StreamWriterBase` subclass that yields raw `CollatedPatchBatch` objects (arrays untouched, cupy on GPU) plus `SlideEnd(wsi_id)` from `on_slide_end` and `SlideFailed` events.
+Build a `StreamWriterBase` subclass that yields raw `CollatedPatchBatch` objects (arrays untouched, cupy on GPU) plus `SlideEnd(wsi_id)` from `on_slide_end` and `SlideFailed` events. On GPU it calls `batch.wait_ready(stream)` with the consumer's torch stream before it yields a batch, so the model never reads patches still being written and the host never blocks.
 
 Check:
 
@@ -333,7 +333,7 @@ uv run pytest tests/integration/test_sink.py
 uv run pytest tests/integration/test_sink.py -m gpu
 ```
 
-Done when: with `cohort` + `corrupt_slide` and 3 workers, every good slide yields its batches then one `SlideEnd`, the corrupt one yields one `SlideFailed`, patch totals match the oracle, and on GPU the arrays are `cupy.ndarray`.
+Done when: with `cohort` + `corrupt_slide` and 3 workers, every good slide yields its batches then one `SlideEnd`, the corrupt one yields one `SlideFailed`, patch totals match the oracle, and on GPU the arrays are `cupy.ndarray` and every batch was passed to `wait_ready` with the consumer stream.
 
 ### M1.2 Cross-slide batcher and reassembler
 
@@ -798,11 +798,12 @@ Done when all pass and, after G4, the tag `v0.1.0` and the PyPI release exist.
 
 | Date | Step | What failed | Tried | Done instead |
 |---|---|---|---|---|
-| 2026-12-01 | M0.3 | `OtsuFilter()` with defaults keeps every patch (`min_tissue_fraction=0.0`), so `blank_slide` yields 16 patches, not 0. Per-patch Otsu also gives about 0.5 tissue on noisy white background. | Measured tissue fractions: blank 0.0, tissue slide up to 0.62. | Fixture tests use `OtsuFilter(min_tissue_fraction=0.05)`. The plan's default pipeline needs a nonzero `min_tissue_fraction` in M1. |
+| 2026-12-01 | M0.3 | `OtsuFilter()` with defaults keeps every patch (`min_tissue_fraction=0.0`), so `blank_slide` yields 16 patches, not 0. Per-patch Otsu also gives about 0.5 tissue on noisy white background. | Measured tissue fractions: blank 0.0, tissue slide up to 0.62. | Fixture tests use `OtsuFilter(min_tissue_fraction=0.05)`. The plan's default pipeline needs a nonzero `min_tissue_fraction` in M1. Resolved 2026-12-03: the default pipeline puts `LowContrastBackgroundFilter` before `OtsuFilter()`, so no custom threshold is needed. |
 | 2026-12-01 | M0.3 | `PenArtifactFilter` crashes on an empty batch (`reshape(0, -1)`), so `OtsuFilter` then `PenArtifactFilter` fails on a slide where every patch is dropped. Upstream bug, filed as amspath/wsi-patching-pipeline#88. | Reproduced on wsi-patching e9aac8c. | Fixture tests ran `PenArtifactFilter` before `OtsuFilter`. Resolved 2026-12-01: fixed in wsi-patching 0.5.6, wsi-embed now depends on `wsi-patching>=0.5.6` from PyPI and the tests use the plan's order again. |
 | 2026-12-01 | M0.2 | torch 2.15's `libcudart.so.13` segfaults in `cudaGetDeviceCount` on the dev machine, in and out of the sandbox. Cause: the native Linux driver package `libnvidia-compute-580` is installed inside WSL. The WSL `libcuda` (Windows driver 597) then loads the native 580 `libnvidia-ptxjitcompiler.so.1`, and the mismatch crashes. Not a wsi-embed bug. | `LD_DEBUG=libs` traced the load. Preloading the WSL driver-store `libnvidia-ptxjitcompiler.so.1` makes torch see the GPU and run a kernel. | `env_check.py` probes GPUs in a subprocess and prints `cuda: error (...)` instead of crashing. Resolved 2026-12-01 by removing the native driver packages from WSL; the probe now finds the GPU. |
 | 2026-12-01 | M0.4 to M0.6 | The PR-commit pin in `[tool.uv.sources]` was not needed. | Opened amspath/wsi-patching-pipeline#87, #89, #90; all merged with green CI and released as v0.5.6. | wsi-embed depends on `wsi-patching>=0.5.6`. Final API: `EndOfStream.wsi_id`, `StreamWriterBase.on_slide_end(wsi_id)`, `CollatedPatchBatch.level0_scale`, `SlideFailed(wsi_id, error)` (a subclass of `EndOfStream`) and `StreamWriterBase.on_slide_failed(wsi_id, error)`. |
-| 2026-12-01 | M0.10, M0.11 | The plan's default pipeline uses `OtsuFilter()`, which keeps every patch (see the M0.3 row). | Same measurement as M0.3. | `default_pipeline` in `engine/embedder.py` uses `OtsuFilter(min_tissue_fraction=0.05)`. The value is in the config hash. |
+| 2026-12-01 | M0.10, M0.11 | The plan's default pipeline uses `OtsuFilter()`, which keeps every patch (see the M0.3 row). | Same measurement as M0.3. | `default_pipeline` in `engine/embedder.py` uses `OtsuFilter(min_tissue_fraction=0.05)`. The value is in the config hash. Resolved 2026-12-03, see the wsi-patching 0.6.0 row. |
 | 2026-12-01 | M0.8 | `EncoderSpec` has no antialias field, but `resnet50-tv` needs "bilinear with antialias". | Matched torchvision v2 `Resize`, which antialiases by default. | `preprocess` always antialiases `bilinear` and `bicubic`. M1.3 and M3.1 revisit this if a preset needs it off. |
 | 2026-12-01 | M0.7 | The rule "`none` requires `tile_size == input_size` unless `center_crop`" allows a crop larger than the tile. | | With `none` and `center_crop`, `tile_size` must also be greater than `input_size`. |
 | 2026-12-01 | M0.10 | `describe_pipeline` reads every public stage attribute except a fixed ignore list. A wsi-patching upgrade that adds any attribute changes the config hash, so resume refuses old output dirs. | An allowlist per stage, rejected: it breaks custom pipelines. | Kept. It fails safe. M2.2 must say in the hash mismatch error that a wsi-patching upgrade can cause it. |
+| 2026-12-03 | M0.10, M1.1 | Benchmarking showed GPU patching ran 82% slower next to a model on its own stream, and moving only the model to a side stream did not help (amspath/wsi-patching-pipeline#92). Separately, `OtsuFilter` alone keeps every patch of noisy glass. | Fixed upstream in wsi-patching 0.6.0. Compared filter setups on clean, noisy-glass and blank slides: the old default kept 16 of 16 noisy-glass patches, `LowContrastBackgroundFilter` first keeps 0. | Depend on `wsi-patching>=0.6.0`. The sink must call `batch.wait_ready(stream)`. Default pipeline is `LowContrastBackgroundFilter -> OtsuFilter() -> PenArtifactFilter`, which changed the golden config hash. |

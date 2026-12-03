@@ -21,13 +21,15 @@ wsi-patching runs one producer thread per slide, and all producers share the sam
 
 ```
 producers (wsi-patching, N threads)            consumer (wsi-embed, 1 thread)
-read -> tissue filter -> GPU patches  --queue-->  rebatch across slides to fixed B
+read -> tissue filter -> GPU patches  --queue-->  wait on batch ready_event (GPU side, host never blocks)
+(one CUDA stream per producer)                     -> rebatch across slides to fixed B
                                                    -> GPU preprocess -> model(s) -> async D2H
                                                    -> reassemble per slide
                                                    -> yield SlideEmbedding / hand to writer thread
 ```
 
 - wsi-embed attaches its own `StreamWriter` sink that yields raw `CollatedPatchBatch` objects with cupy arrays untouched.
+- Each producer runs on its own CUDA stream, so patching keeps its speed while the model uses the GPU. Each batch carries a `ready_event`. The sink calls `batch.wait_ready(stream)` with the consumer's stream, so the model waits on the GPU, not the host.
 - One thread calls the models. Fixed batch size, so `torch.compile` and CUDA graphs work.
 - cupy to torch via DLPack, zero copy. Resize, normalize, dtype and `channels_last` run on GPU.
 - Disk writes run in a separate writer thread with a bounded queue, so slow disks cause backpressure, not memory growth.
@@ -37,6 +39,9 @@ read -> tissue filter -> GPU patches  --queue-->  rebatch across slides to fixed
 1. `EndOfStream(wsi_id=None)` carries the slide id, and `StreamWriterBase` gets an `on_slide_end(wsi_id)` hook that may yield items. Default is a no-op. **Blocking for M1.**
 2. `CollatedPatchBatch` exposes the level-0 scale (downsample times resample factor), so coords map to level 0.
 3. A `SlideFailed(wsi_id, error)` event reaches stream consumers, so the manifest can record failures.
+4. Producers run on their own CUDA streams, with pinned uploads and few host syncs. Each batch carries a `ready_event` and `wait_ready(stream)`.
+
+Items 1 to 3 shipped in wsi-patching 0.5.6, item 4 in 0.6.0 (amspath/wsi-patching-pipeline#92). wsi-embed needs `wsi-patching>=0.6.0`.
 
 ## Package layout
 
@@ -143,9 +148,12 @@ The default pipeline is built from the spec:
 ```python
 WSIGrid(slides, resolution=spec.mpp, unit="mpp", fallback_mode="resample", use_gpu=True)
   .then(PatchExtractor(tile_size=spec.tile_size, stride=spec.tile_size))
+  .then(LowContrastBackgroundFilter())
   .then(OtsuFilter())
   .then(PenArtifactFilter())
 ```
+
+`LowContrastBackgroundFilter` drops glass first. `OtsuFilter` alone keeps noisy glass, because it rescales each patch to its own range and finds tissue in the noise.
 
 The tissue filter is library-wide, not per model. It switches to the new GPU tissue selector once that lands in wsi-patching, which changes the config hash. Reading at a non-native mpp uses the wsi-patching default (Lanczos), recorded in `config.yaml`.
 
@@ -249,7 +257,7 @@ features/
 
 ## Performance
 
-- Reading and filtering stay in wsi-patching (threads, GPU filters).
+- Reading and filtering stay in wsi-patching (threads, GPU filters, one CUDA stream per producer).
 - Fixed batch size across slide boundaries, last batch padded.
 - Per-preset autocast, `channels_last`, optional `torch.compile` and CUDA graphs.
 - Async D2H on a side stream into pinned host buffers.

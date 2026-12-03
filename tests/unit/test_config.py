@@ -11,7 +11,7 @@ from wsi_embed.config import SPEC_IGNORED, EmbedConfig, config_hash, describe_pi
 from wsi_embed.encoders.presets.test_models import VIT_TINY_RANDOM as SPEC
 from wsi_embed.engine.embedder import default_pipeline
 
-GOLDEN = "92c697a15f2a0566"
+GOLDEN = "86faf1f0fd6c07cd"
 
 
 def patching(spec=SPEC, slides=("a.tif",), use_gpu=False):
@@ -50,7 +50,13 @@ def test_golden_hash():
 
 def test_describe_pipeline_drops_paths_and_speed_knobs():
     desc = patching()
-    assert [s["stage"] for s in desc] == ["WSIGrid", "PatchExtractor", "OtsuFilter", "PenArtifactFilter"]
+    assert [s["stage"] for s in desc] == [
+        "WSIGrid",
+        "PatchExtractor",
+        "LowContrastBackgroundFilter",
+        "OtsuFilter",
+        "PenArtifactFilter",
+    ]
     assert desc[1]["tile_size"] == 64 and desc[1]["dtype"] == "uint8"
     assert not {"slides", "use_gpu", "batch_size", "max_window_size"} & {k for s in desc for k in s}
 
@@ -81,7 +87,7 @@ def test_every_feature_field_changes_hash():
 
 def test_other_feature_inputs_change_hash():
     tweaked = patching()
-    tweaked[2]["min_tissue_fraction"] = 0.1
+    tweaked[2]["range_threshold"] = 0.3
     assert h(patch=tweaked) != GOLDEN
     assert h(precision="bf16") != GOLDEN
     assert h(dtype="float32") != GOLDEN
