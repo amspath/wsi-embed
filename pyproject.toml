@@ -31,6 +31,7 @@ dependencies = [
     "pyyaml",
     "tyro",
     "numpy",
+    "tqdm",
 ]
 
 [project.optional-dependencies]

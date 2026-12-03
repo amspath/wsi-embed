@@ -2029,6 +2029,7 @@ dependencies = [
     { name = "pyyaml" },
     { name = "timm" },
     { name = "torch" },
+    { name = "tqdm" },
     { name = "tyro" },
     { name = "wsi-patching" },
 ]
@@ -2064,6 +2065,7 @@ requires-dist = [
     { name = "tifffile", marker = "extra == 'dev'" },
     { name = "timm" },
     { name = "torch" },
+    { name = "tqdm" },
     { name = "ty", marker = "extra == 'dev'" },
     { name = "tyro" },
     { name = "wsi-patching", specifier = ">=0.6.1" },
