@@ -22,3 +22,6 @@
 - `to_disk` takes a mapping of `wsi_id` to path, and `run.yaml` lists every encoder in the dir.
 - `register_encoder(..., spec=)` and `encoder_spec()` give a spec without loading the model.
 - Frozen on-disk format, documented in `docs/format.md`, with a golden output dir in `tests/data/golden/`.
+- `resnet50-tv` preset, pinned to a hub commit, and a parity harness in `tests/parity/`.
+- Resizing in `preprocess` rounds to uint8 after the width pass and after the height pass, like PIL, so it matches reference transforms.
+- `wsi-embed download` fetches pinned weights into the HF cache. With `HF_HUB_OFFLINE=1`, `run` fails before reading any slide if weights are missing, and prints the `download` command to run.

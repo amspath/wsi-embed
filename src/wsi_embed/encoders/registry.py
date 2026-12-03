@@ -7,6 +7,10 @@ from difflib import get_close_matches
 from importlib.metadata import entry_points
 from typing import Any, NamedTuple
 
+from huggingface_hub import snapshot_download
+from huggingface_hub.errors import LocalEntryNotFoundError
+from torch import nn
+
 from wsi_embed.encoders.spec import Encoder, EncoderSpec, wrap
 
 ENTRY_POINT_GROUP = "wsi_embed.encoders"
@@ -81,3 +85,34 @@ def _hf_hub(name: str, spec: EncoderSpec | None = None, **kwargs: Any) -> Encode
     import timm
 
     return wrap(timm.create_model(name, pretrained=True, num_classes=0, **kwargs), spec)
+
+
+def timm_hub(spec: EncoderSpec, **kwargs: Any) -> nn.Module:
+    """The timm model at `spec.hub_repo`, pinned to `spec.hub_revision`, with pretrained weights."""
+    import timm
+
+    return timm.create_model(f"{HF_HUB}{spec.hub_repo}@{spec.hub_revision}", pretrained=True, **kwargs)
+
+
+def download_weights(name: str, local_only: bool = False) -> str:
+    """Fetch the pinned hub snapshot of `name` into the HF cache and return its dir.
+
+    With `local_only`, raises LocalEntryNotFoundError if it is not cached. Raises ValueError if `name` has no pinned
+    hub weights.
+    """
+    spec = encoder_spec(name)
+    if spec is None or spec.hub_repo is None:
+        raise ValueError(f"encoder {name!r} has no pinned hub weights to download")
+    return snapshot_download(spec.hub_repo, revision=spec.hub_revision, local_files_only=local_only)
+
+
+def missing_weights(names: list[str]) -> list[str]:
+    """The names with pinned hub weights that are not in the HF cache."""
+    missing = []
+    for name in names:
+        if (spec := encoder_spec(name)) and spec.hub_repo:
+            try:
+                download_weights(name, local_only=True)
+            except LocalEntryNotFoundError:
+                missing.append(name)
+    return missing

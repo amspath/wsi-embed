@@ -56,13 +56,14 @@ def test_check_encoder_wrong_dim():
 def test_preprocess_matches_torchvision(interpolation, center_crop, tile):
     spec = replace(SPEC, interpolation=interpolation, center_crop=center_crop, tile_size=tile)
     x = torch.randint(0, 256, (4, 3, tile, tile), dtype=torch.uint8)
-    steps: list = [v2.ToDtype(torch.float32, scale=True)]
+    steps: list = []
     if interpolation != "none":
         steps.append(v2.Resize(spec.input_size, interpolation=getattr(v2.InterpolationMode, interpolation.upper())))
     if center_crop:
         steps.append(v2.CenterCrop(spec.input_size))
-    steps.append(v2.Normalize(list(spec.mean), list(spec.std)))
+    steps += [v2.ToDtype(torch.float32, scale=True), v2.Normalize(list(spec.mean), list(spec.std))]
     ref = v2.Compose(steps)(x)
     out = wrap(tiny(8), spec).preprocess(x)
     assert out.shape == (4, 3, 32, 32)
-    torch.testing.assert_close(out, ref, atol=1e-5, rtol=0)
+    diff = (out - ref).abs()
+    assert diff.max() <= 1.001 / 255 / min(spec.std) and (diff > 1e-5).float().mean() < 0.01

@@ -18,14 +18,21 @@ CASES += [("none", False, 32), ("none", True, 40)]
 
 
 def reference(x: torch.Tensor, spec) -> torch.Tensor:
-    steps: list = [v2.ToDtype(torch.float32, scale=True)]
+    steps: list = []
     if spec.interpolation != "none":
         steps.append(
             v2.Resize(spec.input_size, interpolation=getattr(v2.InterpolationMode, spec.interpolation.upper()))
         )
     if spec.center_crop:
         steps.append(v2.CenterCrop(spec.input_size))
-    return v2.Compose([*steps, v2.Normalize(list(spec.mean), list(spec.std))])(x)
+    return v2.Compose([*steps, v2.ToDtype(torch.float32, scale=True), v2.Normalize(list(spec.mean), list(spec.std))])(x)
+
+
+def assert_matches(out: torch.Tensor, a: np.ndarray, spec, atol: float) -> None:
+    """Within `atol`, except one uint8 level on under 1% of values: torchvision rounds with fixed-point weights."""
+    diff = (out.float().cpu() - reference(torch.from_numpy(a).permute(0, 3, 1, 2), spec)).abs()
+    assert diff.max() <= max(atol, 1.001 / 255 / min(spec.std))
+    assert (diff > atol).float().mean() < 0.01
 
 
 def tiles(tile: int) -> np.ndarray:
@@ -47,8 +54,7 @@ def test_cpu_matches_torchvision(interpolation, center_crop, tile, dtype):
     out = model_input(wrap(nn.Identity(), spec), as_nchw(a), dtype)
     assert out.dtype == dtype and out.shape == (4, 3, 32, 32)
     assert out.is_contiguous(memory_format=torch.channels_last)
-    ref = reference(torch.from_numpy(a).permute(0, 3, 1, 2), spec)
-    torch.testing.assert_close(out.float(), ref, atol=1e-5 if dtype == torch.float32 else 3e-2, rtol=0)
+    assert_matches(out, a, spec, atol=1e-5 if dtype == torch.float32 else 3e-2)
 
 
 def test_preprocess_override_is_honored():
@@ -76,4 +82,4 @@ def test_gpu_matches_torchvision_cpu(interpolation, center_crop, tile):
     a = tiles(tile)
     out = model_input(wrap(nn.Identity(), spec), as_nchw(cp.asarray(a)))
     assert out.is_cuda and out.is_contiguous(memory_format=torch.channels_last)
-    torch.testing.assert_close(out.cpu(), reference(torch.from_numpy(a).permute(0, 3, 1, 2), spec), atol=1e-3, rtol=0)
+    assert_matches(out, a, spec, atol=1e-3)

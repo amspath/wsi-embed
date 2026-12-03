@@ -4,9 +4,8 @@ import timm
 import torch
 
 from wsi_embed.encoders.registry import register_encoder
-from wsi_embed.encoders.spec import EncoderSpec, WrappedEncoder, wrap
+from wsi_embed.encoders.spec import IMAGENET, EncoderSpec, WrappedEncoder, wrap
 
-IMAGENET = ((0.485, 0.456, 0.406), (0.229, 0.224, 0.225))
 VIT_TINY_RANDOM = EncoderSpec(
     name="vit-tiny-random",
     embed_dim=192,

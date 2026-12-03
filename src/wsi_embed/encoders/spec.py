@@ -13,6 +13,7 @@ from torch import Tensor, nn
 from wsi_embed.encoders.preprocess import preprocess
 
 INTERPOLATIONS = ("bilinear", "bicubic", "nearest", "none")
+IMAGENET = ((0.485, 0.456, 0.406), (0.229, 0.224, 0.225))
 SOURCES = frozenset({"card", "official-code", "trident", "wsi-embed"})
 _SHA = re.compile(r"[0-9a-f]{40}")
 

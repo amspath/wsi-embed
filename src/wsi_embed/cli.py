@@ -1,4 +1,4 @@
-"""The `wsi-embed` command line: run, status, verify, inspect and list-encoders."""
+"""The `wsi-embed` command line: run, status, verify, inspect, list-encoders and download."""
 
 from __future__ import annotations
 
@@ -15,9 +15,10 @@ import h5py
 import tyro
 import tyro.extras
 import yaml
+from huggingface_hub import is_offline_mode
 
 from wsi_embed.config import EmbedConfig
-from wsi_embed.encoders.registry import encoder_spec, list_encoders
+from wsi_embed.encoders.registry import download_weights, encoder_spec, list_encoders, missing_weights
 from wsi_embed.io._h5 import h5_attrs, h5_path
 from wsi_embed.io.manifest import read_manifest
 
@@ -54,6 +55,11 @@ def run_command(default: EmbedConfig):
         slides = read_slides(cfg.slides)
         if not slides or not cfg.encoders:
             raise ValueError("give at least one slide with --slides and one encoder with --encoders")
+        if is_offline_mode() and (missing := missing_weights(cfg.encoders)):
+            raise ValueError(
+                f"HF_HUB_OFFLINE is set and these weights are not cached: {', '.join(missing)}. "
+                f"Run this with network access first: wsi-embed download {' '.join(missing)}"
+            )
         if cfg.compile or cfg.profile:
             warnings.warn("compile and profile are not supported yet and are ignored", stacklevel=2)
         timings = []
@@ -134,6 +140,12 @@ def list_encoders_command(verbose: bool = False) -> None:
             print("  " + yaml.safe_dump(info, sort_keys=False).replace("\n", "\n  ").rstrip())
 
 
+def download(names: tyro.conf.Positional[tuple[str, ...]]) -> None:
+    """Fetch the pinned hub weights of encoders into the HF cache, for offline runs. Gated repos need HF_TOKEN."""
+    for name in names:
+        print(f"{name}: {download_weights(name)}")
+
+
 def config_arg(argv: list[str]) -> Path | None:
     for i, a in enumerate(argv):
         if a == "--config" and i + 1 < len(argv):
@@ -153,6 +165,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             "verify": verify,
             "inspect": inspect,
             "list-encoders": list_encoders_command,
+            "download": download,
         }
         tyro.extras.subcommand_cli_from_dict(commands, prog="wsi-embed", args=argv)
     except (ValueError, FileNotFoundError) as e:
