@@ -93,13 +93,13 @@ G2 is cleared: wsi-patching v0.5.6 contains M0.4 to M0.6, and v0.6.0 adds produc
 | M2.7 | CLI | M2.4 to M2.6 | done |
 | M2.8 | `FeatureDataset` | M2.1 | done |
 | M2.9 | Freeze the on-disk format | M2.4, M2.7, M2.8 | done |
-| M3.1 | Preset framework, parity harness, `resnet50-tv` | M1.5, M2.7 | todo |
+| M3.1 | Preset framework, parity harness, `resnet50-tv` | M1.5, M2.7 | done |
 | M3.2 | `uni2-h` | M3.1 | todo |
 | M3.3 | `virchow2`, `virchow2-cls` | M3.1 | todo |
 | M3.4 | `h-optimus-1` | M3.1 | todo |
 | M3.5 | `conch-v1.5` | M3.1 | todo |
 | M3.6 | `pathryoshka-b` | M3.1 | todo |
-| M3.7 | `download` command and offline fail-fast | M3.1 | todo |
+| M3.7 | `download` command and offline fail-fast | M3.1 | done |
 | M3.8 | Multi-encoder groups and partial resume | M2.4, M3.1 | todo |
 | M4.1 | Profiler rows | M2.4 | todo |
 | M4.2 | `torch.compile` and CUDA graphs | M1.5 | todo |
@@ -824,3 +824,6 @@ Done when all pass and, after G4, the tag `v0.1.0` and the PyPI release exist.
 | 2026-12-03 | M2.7 | `compile` and `profile` are config fields, but come with M4.2 and M4.1. | | `run` warns and ignores them. |
 | 2026-12-03 | M2.7 | `list-encoders --verbose` would have to build each model, and download gated weights, to read its spec. | | `register_encoder(name, spec=...)` stores the spec, and `encoder_spec(name)` reads it without loading. Encoders without one show `unknown until loaded`. |
 | 2026-12-03 | M2.9 | CPU kernels can round differently across machines. | | The fresh run must match the golden `coords` exactly and `features` within float16 tolerance (1e-3), not byte for byte. `tests/make_golden.py` rebuilds the golden dir. |
+| 2026-12-03 | M3.1 | `CMU-1-Small-Region` has fewer than 64 disjoint tissue tiles: 58 at 224 px, 45 at 256 px, 14 at 512 px. | Counted tiles kept by the default pipeline. | The parity harness reads with stride `tile_size // 4` and takes 64 tiles spread evenly over the slide. |
+| 2026-12-03 | M3.1 | `resnet50-tv` parity was 0.998996 min cosine. The model matched to 0.9999998; the gap was the resize. PIL resizes uint8 tiles width first, then height, and rounds to uint8 after each pass. Our float resize did not round. | One float resize then rounding: 0.99937 on CPU. | `preprocess` resizes width then height and rounds to uint8 after each pass. It now matches PIL and torchvision uint8 resizing to one level on under 1% of values. Parity is 0.999833 min. |
+| 2026-12-03 | M3.1 | timm's `resnet50.tv_in1k` card transform resizes to 256 and center crops 224, which differs from the plan's 256 px read resized to 224. | | Followed the plan and TRIDENT. `tile_size`, `center_crop` and `mpp` are marked `wsi-embed`. |

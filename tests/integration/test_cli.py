@@ -2,9 +2,11 @@
 
 import json
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
+from textwrap import dedent
 
 import h5py
 import pytest
@@ -98,6 +100,8 @@ def test_inspect(out):
 
 def test_list_encoders_verbose():
     p = cli("list-encoders", "--verbose").stdout
-    info = yaml.safe_load(p[p.index("\n") :].replace("\n  ", "\n"))
-    assert p.startswith(f"{ENC} (test only)")
-    assert info["license"] == "Apache-2.0" and info["gated"] is False and info["sources"]["mpp"] == "wsi-embed"
+    blocks = dict(re.findall(r"^(\S.*)\n((?:  .*\n)*)", p, re.M))
+    info = {name: yaml.safe_load(dedent(b)) for name, b in blocks.items()}
+    tiny, resnet = info[f"{ENC} (test only)"], info["resnet50-tv"]
+    assert tiny["license"] == "Apache-2.0" and tiny["gated"] is False and tiny["sources"]["mpp"] == "wsi-embed"
+    assert resnet["license"] == "BSD-3-Clause" and resnet["sources"]["embed_dim"] == "trident"

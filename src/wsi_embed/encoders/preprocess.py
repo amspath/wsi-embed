@@ -13,11 +13,16 @@ if TYPE_CHECKING:
 
 
 def preprocess(x: Tensor, spec: EncoderSpec) -> Tensor:
-    """uint8 (B, 3, H, W) -> float (B, 3, input_size, input_size): resize, center crop, normalize."""
-    x = x.float() / 255
-    s = spec.input_size
+    """uint8 (B, 3, H, W) -> float (B, 3, input_size, input_size): resize, center crop, normalize.
+
+    The resize works like PIL on uint8 tiles: width first, then height, rounding to uint8 values after each pass.
+    """
+    x, s = x.float(), spec.input_size
     if spec.interpolation != "none" and x.shape[-2:] != (s, s):
-        x = F.interpolate(x, size=(s, s), mode=spec.interpolation, antialias=spec.interpolation != "nearest")
+        for size in ((x.shape[-2], s), (s, s)):
+            x = F.interpolate(x, size=size, mode=spec.interpolation, antialias=spec.interpolation != "nearest")
+            x = x.round().clamp(0, 255)
+    x = x / 255
     if spec.center_crop:
         top, left = (x.shape[-2] - s) // 2, (x.shape[-1] - s) // 2
         x = x[..., top : top + s, left : left + s]
