@@ -87,9 +87,9 @@ G2 is cleared: wsi-patching v0.5.6 contains M0.4 to M0.6, and v0.6.0 adds produc
 | M2.1 | HDF5 writer and reader | M0.7 | done |
 | M2.2 | Manifest and resume planner | M0.10 | done |
 | M2.3 | Writer thread with backpressure | M2.1 | done |
-| M2.4 | `Embedder.to_disk()` | M1.5, M2.1 to M2.3 | todo |
-| M2.5 | Graceful shutdown and crash safety | M2.4 | todo |
-| M2.6 | Sharding | M2.4 | todo |
+| M2.4 | `Embedder.to_disk()` | M1.5, M2.1 to M2.3 | done |
+| M2.5 | Graceful shutdown and crash safety | M2.4 | done |
+| M2.6 | Sharding | M2.4 | done |
 | M2.7 | CLI | M2.4 to M2.6 | todo |
 | M2.8 | `FeatureDataset` | M2.1 | done |
 | M2.9 | Freeze the on-disk format | M2.4, M2.7, M2.8 | todo |
@@ -814,3 +814,7 @@ Done when all pass and, after G4, the tag `v0.1.0` and the PyPI release exist.
 | 2026-12-03 | M2.1 | `cleanup_stale_tmp(dir)` removes every temp file, including those of another shard writing into the same dir at the same time (M2.6). | | `cleanup_stale_tmp(dir, wsi_ids=None)` takes an optional set of ids. `to_disk` passes its shard's slides. |
 | 2026-12-03 | M2.8 | The step does not say what happens to a slide with no label. | | `FeatureDataset` raises `KeyError` at construction when `labels` misses a finished slide. Extra labels are ignored. |
 | 2026-12-03 | M2.2 | Two shards can hold rows for one slide after the shard count changes. | | `read_manifest` keeps the latest row per slide, and a success row beats a failed one. Done still means the h5 exists. |
+| 2026-12-03 | M2.4 | Embedder takes one encoder until M3.8, and `run.yaml` has no groups yet. | | `to_disk` writes one encoder dir. `run.yaml` holds `encoders`, `shards` and `versions`. Groups come with M3.8. |
+| 2026-12-03 | M2.4 | The plan does not say how to time one slide when slides are read and embedded interleaved. | | The manifest's `seconds` is the wall time since the previous slide finished. |
+| 2026-12-03 | M2.5 | A SIGTERM that lands after the last slide finished still raises `SystemExit(EXIT_REQUEUE)`. | | Kept. The requeued run finds nothing to do and exits 0. |
+| 2026-12-03 | M2.5 | Two signals sent back to back reach Python as one, since CPython coalesces pending signals of one kind. | | The test waits for the first signal's message on stderr before sending the second. |

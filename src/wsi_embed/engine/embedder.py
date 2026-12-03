@@ -2,14 +2,16 @@
 
 from __future__ import annotations
 
+import time
 import warnings
 from collections import defaultdict, deque
-from collections.abc import Callable, Iterable, Iterator, Mapping, Sequence
+from collections.abc import Callable, Generator, Iterable, Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
+from functools import partial
 from importlib.metadata import version
 from os import PathLike
 from pathlib import Path
-from typing import Any, TypeVar
+from typing import Any, Literal, TypeVar, cast
 
 import numpy as np
 import torch
@@ -21,13 +23,17 @@ from wsi_patching.core.types.types import CollatedPatchBatch
 from wsi_patching.core.types.util_types import MetaColStorage
 from wsi_patching.utils.meta_typing import PipelineContext
 
-from wsi_embed.config import Precision, describe_pipeline
+from wsi_embed.config import Precision, config_hash, describe_pipeline, parse_shard
 from wsi_embed.encoders.preprocess import as_nchw
 from wsi_embed.encoders.registry import load_encoder
 from wsi_embed.encoders.spec import Encoder, EncoderSpec
 from wsi_embed.engine.batcher import Batch, Batcher, Reassembler, SlideResult
 from wsi_embed.engine.runtime import AsyncD2H, forward, pick_device, precision_plan, prepare, warmup
+from wsi_embed.engine.signals import EXIT_REQUEUE, GracefulExit
 from wsi_embed.engine.sink import Sink, SlideEnd, SlideFailed
+from wsi_embed.io._h5 import cleanup_stale_tmp
+from wsi_embed.io.manifest import ManifestRow, append_row, manifest_path, plan_work, write_yaml
+from wsi_embed.io.writer import WriterThread, save_slide
 
 DEFAULT_BATCH_SIZE = 256
 Slide = str | PathLike[str]
@@ -123,7 +129,7 @@ class Embedder:
         self.batch_size = (
             batch_size if isinstance(batch_size, int) else batch_size.get(self.spec.name, DEFAULT_BATCH_SIZE)
         )
-        self.plan = precision_plan(self.spec, precision)
+        self.precision, self.plan = precision, precision_plan(self.spec, precision)
         self.patching, self.keep_meta, self.progress = patching, keep_meta, progress
         self.failed: dict[str, str] = {}
         self._warm = False
@@ -159,7 +165,71 @@ class Embedder:
             raise RuntimeError(f"slide {x.wsi_id!r} failed: {x.error}")
         return x
 
-    def _run(self, slides: list[str], num_workers: int) -> Iterator[SlideEmbedding | SlideFailed]:
+    def to_disk(
+        self,
+        slides: Sequence[Slide],
+        out_dir: str | PathLike[str] = "features",
+        num_workers: int = 4,
+        *,
+        shard: str | tuple[int, int] | None = None,
+        retry_failed: bool = False,
+        dtype: Literal["float16", "float32"] = "float16",
+        compression: Literal["none", "lzf"] = "none",
+    ) -> Path:
+        """Embed the slides still missing into `out_dir/<encoder>/`, resumable. Returns the encoder dir.
+
+        `shard` is `(i, n)`, `"i/n"`, or None for RANK and WORLD_SIZE from the environment. This process takes
+        `sorted(wsi_ids)[i::n]` and writes `manifest.<i>.jsonl`. Failed slides are skipped unless `retry_failed`.
+        On SIGTERM or SIGINT it reads no new slides, writes those already embedded and raises
+        `SystemExit(EXIT_REQUEUE)`. A manifest row's `seconds` is the wall time since the previous slide finished.
+        """
+        slides = [str(s) for s in slides]
+        by_id = dict(zip(slide_ids(slides), slides))
+        i, n = parse_shard(shard)
+        mine = sorted(by_id)[i::n]
+        out, spec = Path(out_dir), self.spec
+        enc_dir = out / spec.name
+        patching = describe_pipeline(self.pipeline(slides))
+        h = config_hash(spec, patching, self.precision, dtype)
+        todo = plan_work(mine, {spec.name: h}, out, retry_failed)
+        cleanup_stale_tmp(enc_dir / "h5", mine)
+        write_yaml(out / "run.yaml", {"encoders": [spec.name], "shards": n, "versions": versions()})
+        write_yaml(
+            enc_dir / "config.yaml",
+            {
+                "encoder": spec.name,
+                "config_hash": h,
+                "precision": self.precision,
+                "dtype": dtype,
+                "compression": compression,
+                "batch_size": self.batch_size,
+                "keep_meta": self.keep_meta,
+                "spec": spec.to_dict(),
+                "patching": patching,
+            },
+        )
+        self.failed = {}
+        if not todo:
+            return enc_dir
+        rows = manifest_path(enc_dir, i)
+        with GracefulExit() as sig, WriterThread() as writer:
+            t = time.perf_counter()
+            items = self._run([by_id[w] for w in todo], num_workers, lambda: sig.requested)
+            for x in tqdm(items, total=len(todo), disable=not self.progress):
+                w, secs, t = str(x.wsi_id), time.perf_counter() - t, time.perf_counter()
+                if isinstance(x, SlideFailed):
+                    self.failed[w] = x.error
+                    writer.put(partial(append_row, rows, ManifestRow(w, by_id[w], 0, "failed", secs, x.error)))
+                else:
+                    writer.put(partial(save_slide, enc_dir, i, x, by_id[w], secs, dtype, compression))
+        if sig.requested:
+            raise SystemExit(EXIT_REQUEUE)
+        return enc_dir
+
+    def _run(
+        self, slides: list[str], num_workers: int, stop: Callable[[], bool] = lambda: False
+    ) -> Iterator[SlideEmbedding | SlideFailed]:
+        """Embeddings and failures as slides finish. Once `stop()` is true, ends without the slides still in flight."""
         enc, spec, dev, plan = self.encoder, self.spec, self.device, self.plan
         if not self._warm:
             warmup(enc, self.batch_size, dev, plan)
@@ -190,7 +260,13 @@ class Embedder:
                 yield SlideEmbedding(r.wsi_id, spec.name, r.features, r.coords, size.pop(r.wsi_id, 0), m)
 
         stream = torch.cuda.current_stream(dev) if dev.type == "cuda" else None
-        for item in pipe.to(Sink(stream)).stream(num_workers=num_workers, gracefully_handle_producer_errors=True):
+        items = cast(
+            Generator, pipe.to(Sink(stream)).stream(num_workers=num_workers, gracefully_handle_producer_errors=True)
+        )
+        for item in items:
+            if stop():
+                items.close()
+                return
             if isinstance(item, SlideFailed):
                 wsi_id = str(item.wsi_id)
                 batcher.fail(wsi_id)
