@@ -12,3 +12,5 @@
 - CPU reference path in `tests/oracle.py`.
 - Depend on `wsi-patching>=0.6.0`: producers run on their own CUDA streams and batches carry a `ready_event`.
 - The default pipeline drops glass with `LowContrastBackgroundFilter` before `OtsuFilter()`. This changes the config hash.
+- Depend on `wsi-patching>=0.6.1`: writers can wait on a consumer stream instead of the host.
+- Engine parts: `Sink` stream writer, cross-slide `Batcher` and `Reassembler`, DLPack `as_nchw` and `model_input`, and a runtime with device pick, precision plans, warmup with a friendly out-of-memory error, and async device-to-host copies.

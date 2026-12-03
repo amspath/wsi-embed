@@ -77,10 +77,10 @@ G2 is cleared: wsi-patching v0.5.6 contains M0.4 to M0.6, and v0.6.0 adds produc
 | M0.9 | Registry, entry points, `hf-hub:`, `vit-tiny-random` | M0.8 | done |
 | M0.10 | Config dataclasses, YAML, config hash | M0.7 | done |
 | M0.11 | CPU reference path (test oracle) | M0.3, M0.5, M0.9 | done |
-| M1.1 | Sink | M0.4, M0.5, M0.6 | todo |
-| M1.2 | Cross-slide batcher and reassembler | M0.1 | todo |
-| M1.3 | GPU preprocessing and DLPack | M0.7 | todo |
-| M1.4 | Runtime: device, precision, warmup, async D2H | M0.8 | todo |
+| M1.1 | Sink | M0.4, M0.5, M0.6 | | done |
+| M1.2 | Cross-slide batcher and reassembler | M0.1 | | done |
+| M1.3 | GPU preprocessing and DLPack | M0.7 | | done |
+| M1.4 | Runtime: device, precision, warmup, async D2H | M0.8 | | done |
 | M1.5 | `Embedder.embed()` and `embed_slide()` | M0.11, M1.1 to M1.4 | todo |
 | M1.6 | Custom patching factories | M1.5 | todo |
 | M1.7 | Real-slide GPU smoke test | M1.5 | todo |
@@ -807,3 +807,4 @@ Done when all pass and, after G4, the tag `v0.1.0` and the PyPI release exist.
 | 2026-12-01 | M0.7 | The rule "`none` requires `tile_size == input_size` unless `center_crop`" allows a crop larger than the tile. | | With `none` and `center_crop`, `tile_size` must also be greater than `input_size`. |
 | 2026-12-01 | M0.10 | `describe_pipeline` reads every public stage attribute except a fixed ignore list. A wsi-patching upgrade that adds any attribute changes the config hash, so resume refuses old output dirs. | An allowlist per stage, rejected: it breaks custom pipelines. | Kept. It fails safe. M2.2 must say in the hash mismatch error that a wsi-patching upgrade can cause it. |
 | 2026-12-03 | M0.10, M1.1 | Benchmarking showed GPU patching ran 82% slower next to a model on its own stream, and moving only the model to a side stream did not help (amspath/wsi-patching-pipeline#92). Separately, `OtsuFilter` alone keeps every patch of noisy glass. | Fixed upstream in wsi-patching 0.6.0. Compared filter setups on clean, noisy-glass and blank slides: the old default kept 16 of 16 noisy-glass patches, `LowContrastBackgroundFilter` first keeps 0. | Depend on `wsi-patching>=0.6.0`. The sink must call `batch.wait_ready(stream)`. Default pipeline is `LowContrastBackgroundFilter -> OtsuFilter() -> PenArtifactFilter`, which changed the golden config hash. |
+| 2026-12-03 | M1.1 | `StreamWriterBase.start_writer` calls `batch.wait_ready()` with no stream before `stream()` runs, so overriding `stream()` alone blocks the host on every batch. | Read wsi-patching 0.6.0 `start_writer`. | `Sink.start_writer` wraps the queue: each batch gets `wait_ready(consumer_stream)` and its `ready_event` cleared, so the base wait is a no-op. Resolved 2026-12-03: fixed upstream in wsi-patching 0.6.1 (amspath/wsi-patching-pipeline#96). wsi-embed depends on `wsi-patching>=0.6.1`, and the sink sets `consumer_stream` instead of wrapping the queue. |
