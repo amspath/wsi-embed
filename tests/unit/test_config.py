@@ -7,7 +7,7 @@ from dataclasses import fields, replace
 import pytest
 import torch
 
-from wsi_embed.config import SPEC_IGNORED, EmbedConfig, config_hash, describe_pipeline
+from wsi_embed.config import SPEC_IGNORED, EmbedConfig, config_hash, describe_pipeline, parse_shard
 from wsi_embed.encoders.presets.test_models import VIT_TINY_RANDOM as SPEC
 from wsi_embed.engine.embedder import default_pipeline
 
@@ -111,3 +111,21 @@ def test_hash_stable_in_subprocess():
     )
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, check=True).stdout
     assert out.strip() == GOLDEN
+
+
+@pytest.mark.parametrize(
+    "shard, env, want",
+    [(None, {}, (0, 1)), ("2/4", {}, (2, 4)), ((1, 3), {}, (1, 3)), (None, {"RANK": "3", "WORLD_SIZE": "8"}, (3, 8))],
+)
+def test_parse_shard(shard, env, want, monkeypatch):
+    for k in ("RANK", "WORLD_SIZE"):
+        monkeypatch.delenv(k, raising=False)
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    assert parse_shard(shard) == want
+
+
+@pytest.mark.parametrize("shard", ["4/4", "-1/2", "1", "a/b", (0, 0)])
+def test_parse_shard_rejects_bad_values(shard):
+    with pytest.raises(ValueError, match="shard"):
+        parse_shard(shard)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from dataclasses import asdict, dataclass, field
 from typing import Any, Literal
 
@@ -43,6 +44,19 @@ class EmbedConfig:
     @classmethod
     def from_yaml(cls, text: str) -> EmbedConfig:
         return cls(**(yaml.safe_load(text) or {}))
+
+
+def parse_shard(shard: str | tuple[int, int] | None = None) -> tuple[int, int]:
+    """`(i, n)` from `"i/n"`, a tuple, or RANK and WORLD_SIZE in the environment. Without any, `(0, 1)`."""
+    if shard is None:
+        shard = f"{os.environ.get('RANK', 0)}/{os.environ.get('WORLD_SIZE', 1)}"
+    try:
+        i, n = map(int, shard.split("/")) if isinstance(shard, str) else shard
+    except ValueError:
+        raise ValueError(f"shard must look like i/n, got {shard!r}") from None
+    if not 0 <= i < n:
+        raise ValueError(f"shard must be i/n with 0 <= i < n, got {i}/{n}")
+    return i, n
 
 
 def describe_pipeline(pipeline: Any) -> list[dict[str, Any]]:

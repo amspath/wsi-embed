@@ -57,6 +57,17 @@ def read_manifest(encoder_dir: str | Path) -> dict[str, ManifestRow]:
     return rows
 
 
+def write_yaml(path: str | Path, data: object) -> None:
+    """Write `data` through a temp file and a rename. A file that already holds the same YAML is left untouched."""
+    path, text = Path(path), yaml.safe_dump(data, sort_keys=False)
+    if path.exists() and path.read_text() == text:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(f"{path.name}.tmp-{os.getpid()}")
+    tmp.write_text(text)
+    os.replace(tmp, path)
+
+
 def check_config_hash(encoder_dir: str | Path, current: str) -> None:
     """Raise if `encoder_dir` holds output made with another config hash."""
     p = Path(encoder_dir) / "config.yaml"
