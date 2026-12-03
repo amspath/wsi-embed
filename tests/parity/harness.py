@@ -7,7 +7,7 @@ import torch
 import torch.nn.functional as F
 from oracle import RawWriter
 from PIL import Image
-from torch import Tensor
+from torch import Tensor, nn
 from wsi_patching import LowContrastBackgroundFilter, OtsuFilter, PatchExtractor, PenArtifactFilter, WSIGrid
 
 from wsi_embed import EncoderSpec, load_encoder
@@ -48,3 +48,20 @@ def check_parity(name: str, reference: Reference, slide: str) -> Tensor:
     print(f"{name}: cosine min {cos.min():.6f}, mean {cos.mean():.6f} over {len(cos)} tiles")
     assert cos.min() >= MIN_COSINE, f"{name}: min cosine {cos.min():.6f} < {MIN_COSINE}"
     return cos
+
+
+def card_reference(model: nn.Module, transform: Callable, dtype: torch.dtype | None = None, head=None) -> Reference:
+    """The card's transform per PIL tile, then the card's forward on the GPU, under autocast to `dtype` if set."""
+    model = model.cuda().eval()
+
+    def reference(imgs: list[Image.Image]) -> Tensor:
+        x = torch.stack([transform(i) for i in imgs]).cuda()
+        with torch.autocast("cuda", dtype=dtype, enabled=dtype is not None):
+            out = model(x)
+        return out if head is None else head(out)
+
+    return reference
+
+
+def hub(spec: EncoderSpec) -> str:
+    return f"hf-hub:{spec.hub_repo}@{spec.hub_revision}"

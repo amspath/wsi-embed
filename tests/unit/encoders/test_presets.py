@@ -19,8 +19,9 @@ FEATURE_FIELDS = {
 PRESETS = [name for name, test_only in list_encoders() if not test_only]
 
 
-def test_resnet50_tv_is_a_preset():
-    assert "resnet50-tv" in PRESETS
+def test_plan_presets_are_registered():
+    plan = {"uni2-h", "virchow2", "virchow2-cls", "h-optimus-1", "conch-v1.5", "pathryoshka-b", "resnet50-tv"}
+    assert plan <= set(PRESETS)
 
 
 @pytest.mark.parametrize("name", PRESETS)

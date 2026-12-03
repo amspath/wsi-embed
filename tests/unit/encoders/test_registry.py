@@ -17,6 +17,7 @@ def isolated(monkeypatch):
     monkeypatch.setattr(registry, "_factories", dict(registry._factories))
     monkeypatch.setattr(registry, "_test_only", set(registry._test_only))
     monkeypatch.setattr(registry, "_specs", dict(registry._specs))
+    monkeypatch.setattr(registry, "_hub_files", dict(registry._hub_files))
 
 
 def test_duplicate_name_raises():
@@ -70,3 +71,15 @@ def test_vit_tiny_random_is_deterministic():
         out = a(a.preprocess(x))
         assert out.shape == (3, 192)
         assert torch.equal(out, b(b.preprocess(x)))
+
+
+def test_download_fetches_only_hub_files(monkeypatch):
+    calls = []
+    monkeypatch.setattr(registry, "snapshot_download", lambda repo, **kw: calls.append((repo, kw)) or "dir")
+    spec = replace(VIT_TINY_RANDOM, name="pinned", hub_repo="org/model", hub_revision="0" * 40)
+    register_encoder("pinned", spec=spec, hub_files=["config.json"])(load_encoder)
+    register_encoder("whole", spec=replace(spec, name="whole"))(load_encoder)
+    registry.download_weights("pinned")
+    registry.download_weights("whole", local_only=True)
+    assert [kw["allow_patterns"] for _, kw in calls] == [["config.json"], None]
+    assert calls[1][1]["local_files_only"]

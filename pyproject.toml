@@ -36,7 +36,7 @@ dependencies = [
 
 [project.optional-dependencies]
 gpu = ["wsi-patching[gpu]", 'cupy-cuda12x; platform_system != "Darwin"']
-dev = ["ruff", "ty", "pytest", "tifffile", "hypothesis", "pytest-benchmark", "mkdocs-material"]
+dev = ["ruff", "ty", "pytest", "tifffile", "hypothesis", "pytest-benchmark", "mkdocs-material", "einops", "einops-exts"]
 
 [project.scripts]
 wsi-embed = "wsi_embed.cli:main"

@@ -25,3 +25,6 @@
 - `resnet50-tv` preset, pinned to a hub commit, and a parity harness in `tests/parity/`.
 - Resizing in `preprocess` rounds to uint8 after the width pass and after the height pass, like PIL, so it matches reference transforms.
 - `wsi-embed download` fetches pinned weights into the HF cache. With `HF_HUB_OFFLINE=1`, `run` fails before reading any slide if weights are missing, and prints the `download` command to run.
+- Presets `uni2-h`, `virchow2`, `virchow2-cls`, `h-optimus-1`, `conch-v1.5` and `pathryoshka-b`, each pinned to a hub commit with a parity test against its reference.
+- Bilinear and bicubic resizes in `preprocess` now give the same uint8 values as PIL, using PIL's fixed-point weights.
+- `register_encoder(..., hub_files=)` limits `download` to the files a preset needs.

@@ -94,11 +94,11 @@ G2 is cleared: wsi-patching v0.5.6 contains M0.4 to M0.6, and v0.6.0 adds produc
 | M2.8 | `FeatureDataset` | M2.1 | done |
 | M2.9 | Freeze the on-disk format | M2.4, M2.7, M2.8 | done |
 | M3.1 | Preset framework, parity harness, `resnet50-tv` | M1.5, M2.7 | done |
-| M3.2 | `uni2-h` | M3.1 | todo |
-| M3.3 | `virchow2`, `virchow2-cls` | M3.1 | todo |
-| M3.4 | `h-optimus-1` | M3.1 | todo |
-| M3.5 | `conch-v1.5` | M3.1 | todo |
-| M3.6 | `pathryoshka-b` | M3.1 | todo |
+| M3.2 | `uni2-h` | M3.1 | done |
+| M3.3 | `virchow2`, `virchow2-cls` | M3.1 | done |
+| M3.4 | `h-optimus-1` | M3.1 | done |
+| M3.5 | `conch-v1.5` | M3.1 | done |
+| M3.6 | `pathryoshka-b` | M3.1 | done |
 | M3.7 | `download` command and offline fail-fast | M3.1 | done |
 | M3.8 | Multi-encoder groups and partial resume | M2.4, M3.1 | todo |
 | M4.1 | Profiler rows | M2.4 | todo |
@@ -827,3 +827,8 @@ Done when all pass and, after G4, the tag `v0.1.0` and the PyPI release exist.
 | 2026-12-03 | M3.1 | `CMU-1-Small-Region` has fewer than 64 disjoint tissue tiles: 58 at 224 px, 45 at 256 px, 14 at 512 px. | Counted tiles kept by the default pipeline. | The parity harness reads with stride `tile_size // 4` and takes 64 tiles spread evenly over the slide. |
 | 2026-12-03 | M3.1 | `resnet50-tv` parity was 0.998996 min cosine. The model matched to 0.9999998; the gap was the resize. PIL resizes uint8 tiles width first, then height, and rounds to uint8 after each pass. Our float resize did not round. | One float resize then rounding: 0.99937 on CPU. | `preprocess` resizes width then height and rounds to uint8 after each pass. It now matches PIL and torchvision uint8 resizing to one level on under 1% of values. Parity is 0.999833 min. |
 | 2026-12-03 | M3.1 | timm's `resnet50.tv_in1k` card transform resizes to 256 and center crops 224, which differs from the plan's 256 px read resized to 224. | | Followed the plan and TRIDENT. `tile_size`, `center_crop` and `mpp` are marked `wsi-embed`. |
+| 2026-12-03 | M3.2 | `uni2-h` with bf16 autocast (plan table, from TRIDENT) gave min cosine 0.991 against the card's fp32 forward. bf16 alone costs that much on identical input. The GPU resize also differed from PIL by up to 2 uint8 levels, which alone gave 0.998: UNI2-h is very sensitive to input. | fp32, fp16 and bf16 each against the card's fp32 reference. 1-level noise on 1% of pixels gives cosine 0.94. | `preprocess` resizes with PIL's fixed-point weights and matches PIL exactly. `uni2-h` runs in fp32 like the card (min 0.99928); `precision="fp16"` also passes (0.99930). This also changes `resnet50-tv` features slightly; it is unreleased, so `preset_version` stays 1. |
+| 2026-12-03 | M3.5 | The CONCH v1.5 checkpoint holds a 14x14 pos-embed grid. TITAN's `return_conch()` resamples it bicubic to 28x28 on every forward. | | The loader does the same resample once at load time, with TITAN's exact `F.interpolate` call, into a timm ViT-L at 448. Min cosine 0.99995 against `return_conch()`. |
+| 2026-12-03 | M3.5 | TITAN's repo holds 720 MB besides the CONCH weights, and H-optimus-1 ships its weights twice. | | `register_encoder` takes `hub_files`, and `download` fetches only those. |
+| 2026-12-03 | M3.5 | TITAN's `conch_v1_5.py` needs `einops` and `einops-exts`. | | Added both to the `dev` extra for the parity reference only. |
+| 2026-12-03 | M3.6 | The plan says "per hub config" for Pathryoshka's autocast, but the hub config has none. | | fp16 from the card's "Training precision: fp16". Parity against the card's fp32 forward: min 0.99996. |

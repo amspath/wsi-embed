@@ -5,11 +5,12 @@ from dataclasses import replace
 import numpy as np
 import pytest
 import torch
+from PIL import Image
 from torch import nn
 from torchvision.transforms import v2
 
 from wsi_embed import wrap
-from wsi_embed.encoders.preprocess import as_nchw, model_input
+from wsi_embed.encoders.preprocess import as_nchw, model_input, pil_resize
 from wsi_embed.encoders.presets.test_models import VIT_TINY_RANDOM as BASE
 
 SPEC = replace(BASE, name="tiny", embed_dim=8, tile_size=48, input_size=32, interpolation="bilinear")
@@ -83,3 +84,11 @@ def test_gpu_matches_torchvision_cpu(interpolation, center_crop, tile):
     out = model_input(wrap(nn.Identity(), spec), as_nchw(cp.asarray(a)))
     assert out.is_cuda and out.is_contiguous(memory_format=torch.channels_last)
     assert_matches(out, a, spec, atol=1e-3)
+
+
+@pytest.mark.parametrize("mode", ["bilinear", "bicubic"])
+@pytest.mark.parametrize("size,out", [(256, 224), (512, 448), (20, 32), (300, 224)])
+def test_resize_equals_pil(mode, size, out):
+    a = np.random.default_rng(size).integers(0, 256, (2, size, size, 3), dtype=np.uint8)
+    ref = np.stack([np.asarray(Image.fromarray(t).resize((out, out), getattr(Image, mode.upper()))) for t in a])
+    np.testing.assert_array_equal(pil_resize(as_nchw(a), out, mode).permute(0, 2, 3, 1).numpy(), ref)

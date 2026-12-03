@@ -25,13 +25,17 @@ class EncoderEntry(NamedTuple):
 _factories: dict[str, Callable[..., Encoder]] = {}
 _test_only: set[str] = set()
 _specs: dict[str, EncoderSpec] = {}
+_hub_files: dict[str, list[str]] = {}
 _discovered = False
 
 
 def register_encoder(
-    name: str, *, test_only: bool = False, spec: EncoderSpec | None = None
+    name: str, *, test_only: bool = False, spec: EncoderSpec | None = None, hub_files: list[str] | None = None
 ) -> Callable[[Callable[..., Encoder]], Callable[..., Encoder]]:
-    """Register `factory` under `name`. Give `spec` so `encoder_spec` can show it without loading weights."""
+    """Register `factory` under `name`. Give `spec` so `encoder_spec` can show it without loading weights.
+
+    `hub_files` limits `download_weights` to these files of `spec.hub_repo`. None means the whole repo.
+    """
 
     def deco(factory: Callable[..., Encoder]) -> Callable[..., Encoder]:
         if name in _factories:
@@ -41,6 +45,8 @@ def register_encoder(
             _test_only.add(name)
         if spec is not None:
             _specs[name] = spec
+        if hub_files is not None:
+            _hub_files[name] = hub_files
         return factory
 
     return deco
@@ -103,7 +109,9 @@ def download_weights(name: str, local_only: bool = False) -> str:
     spec = encoder_spec(name)
     if spec is None or spec.hub_repo is None:
         raise ValueError(f"encoder {name!r} has no pinned hub weights to download")
-    return snapshot_download(spec.hub_repo, revision=spec.hub_revision, local_files_only=local_only)
+    return snapshot_download(
+        spec.hub_repo, revision=spec.hub_revision, allow_patterns=_hub_files.get(name), local_files_only=local_only
+    )
 
 
 def missing_weights(names: list[str]) -> list[str]:
