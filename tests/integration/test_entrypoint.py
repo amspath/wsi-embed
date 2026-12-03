@@ -1,3 +1,5 @@
+"""The installed `wsi-embed` console script runs."""
+
 import shutil
 import subprocess
 

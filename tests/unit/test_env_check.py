@@ -1,3 +1,5 @@
+"""`scripts/env_check.py` output and its `--require` exit codes."""
+
 import importlib.util
 from pathlib import Path
 

@@ -1,13 +1,22 @@
+"""The synthetic slide fixtures behave as the tests expect."""
+
 import numpy as np
 import pytest
 from fastslide import FastSlide
-from wsi_patching import NumpyStreamWriter, OtsuFilter, PatchExtractor, PenArtifactFilter, WSIGrid
+from wsi_patching import (
+    LowContrastBackgroundFilter,
+    NumpyStreamWriter,
+    OtsuFilter,
+    PatchExtractor,
+    PenArtifactFilter,
+    WSIGrid,
+)
 
 
 def default_pipeline(slide: str, filters: bool = True):
     p = WSIGrid([slide], resolution=0.5, unit="mpp", use_gpu=False).then(PatchExtractor(tile_size=256, stride=256))
     if filters:
-        p = p.then(OtsuFilter(min_tissue_fraction=0.05)).then(PenArtifactFilter())
+        p = p.then(LowContrastBackgroundFilter()).then(OtsuFilter()).then(PenArtifactFilter())
     return p.to(NumpyStreamWriter(layout="NHWC"))
 
 

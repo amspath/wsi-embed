@@ -23,7 +23,7 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
 ]
 dependencies = [
-    "wsi-patching>=0.5.6",
+    "wsi-patching>=0.6.0",
     "torch",
     "timm",
     "huggingface_hub",
@@ -65,7 +65,7 @@ skip-magic-trailing-comma = true
 docstring-code-format = false
 
 [tool.ruff.lint]
-select = ["E", "F", "I"]
+select = ["E", "F", "I", "D100", "D104"]
 ignore = ["E731"]
 
 [tool.ruff.lint.isort]
