@@ -6,7 +6,7 @@ import time
 import warnings
 from collections import defaultdict, deque
 from collections.abc import Callable, Generator, Iterable, Iterator, Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from functools import partial
 from importlib.metadata import version
 from os import PathLike
@@ -15,6 +15,7 @@ from typing import Any, Literal, TypeVar, cast
 
 import numpy as np
 import torch
+import yaml
 from torch import Tensor
 from tqdm.auto import tqdm
 from wsi_patching import LowContrastBackgroundFilter, OtsuFilter, PatchExtractor, PenArtifactFilter, WSIGrid
@@ -167,7 +168,7 @@ class Embedder:
 
     def to_disk(
         self,
-        slides: Sequence[Slide],
+        slides: Sequence[Slide] | Mapping[str, Slide],
         out_dir: str | PathLike[str] = "features",
         num_workers: int = 4,
         *,
@@ -178,13 +179,18 @@ class Embedder:
     ) -> Path:
         """Embed the slides still missing into `out_dir/<encoder>/`, resumable. Returns the encoder dir.
 
+        `slides` is a list of paths, each named by its file stem, or a mapping of `wsi_id` to path.
         `shard` is `(i, n)`, `"i/n"`, or None for RANK and WORLD_SIZE from the environment. This process takes
         `sorted(wsi_ids)[i::n]` and writes `manifest.<i>.jsonl`. Failed slides are skipped unless `retry_failed`.
         On SIGTERM or SIGINT it reads no new slides, writes those already embedded and raises
         `SystemExit(EXIT_REQUEUE)`. A manifest row's `seconds` is the wall time since the previous slide finished.
         """
-        slides = [str(s) for s in slides]
-        by_id = dict(zip(slide_ids(slides), slides))
+        if isinstance(slides, Mapping):
+            by_id = {w: str(p) for w, p in slides.items()}
+            slide_ids(list(by_id.values()))
+        else:
+            by_id = dict(zip(slide_ids(slides := [str(s) for s in slides]), slides))
+        slides, by_stem = list(by_id.values()), {Path(p).stem: w for w, p in by_id.items()}
         i, n = parse_shard(shard)
         mine = sorted(by_id)[i::n]
         out, spec = Path(out_dir), self.spec
@@ -193,7 +199,9 @@ class Embedder:
         h = config_hash(spec, patching, self.precision, dtype)
         todo = plan_work(mine, {spec.name: h}, out, retry_failed)
         cleanup_stale_tmp(enc_dir / "h5", mine)
-        write_yaml(out / "run.yaml", {"encoders": [spec.name], "shards": n, "versions": versions()})
+        run = out / "run.yaml"
+        done = yaml.safe_load(run.read_text())["encoders"] if run.exists() else []
+        write_yaml(run, {"encoders": sorted({*done, spec.name}), "shards": n, "versions": versions()})
         write_yaml(
             enc_dir / "config.yaml",
             {
@@ -213,15 +221,20 @@ class Embedder:
             return enc_dir
         rows = manifest_path(enc_dir, i)
         with GracefulExit() as sig, WriterThread() as writer:
-            t = time.perf_counter()
+            t = start = time.perf_counter()
             items = self._run([by_id[w] for w in todo], num_workers, lambda: sig.requested)
-            for x in tqdm(items, total=len(todo), disable=not self.progress):
-                w, secs, t = str(x.wsi_id), time.perf_counter() - t, time.perf_counter()
+            bar = tqdm(items, total=len(todo), desc=spec.name, unit="slide", disable=not self.progress)
+            patches = 0
+            for x in bar:
+                w, secs, t = by_stem[str(x.wsi_id)], time.perf_counter() - t, time.perf_counter()
                 if isinstance(x, SlideFailed):
                     self.failed[w] = x.error
                     writer.put(partial(append_row, rows, ManifestRow(w, by_id[w], 0, "failed", secs, x.error)))
                 else:
+                    patches += len(x.coords)
+                    x = replace(x, wsi_id=w)
                     writer.put(partial(save_slide, enc_dir, i, x, by_id[w], secs, dtype, compression))
+                bar.set_postfix_str(f"{patches / (t - start):.0f} patches/s, {len(self.failed)} failed", refresh=False)
         if sig.requested:
             raise SystemExit(EXIT_REQUEUE)
         return enc_dir

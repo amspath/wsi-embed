@@ -20,18 +20,23 @@ class EncoderEntry(NamedTuple):
 
 _factories: dict[str, Callable[..., Encoder]] = {}
 _test_only: set[str] = set()
+_specs: dict[str, EncoderSpec] = {}
 _discovered = False
 
 
 def register_encoder(
-    name: str, *, test_only: bool = False
+    name: str, *, test_only: bool = False, spec: EncoderSpec | None = None
 ) -> Callable[[Callable[..., Encoder]], Callable[..., Encoder]]:
+    """Register `factory` under `name`. Give `spec` so `encoder_spec` can show it without loading weights."""
+
     def deco(factory: Callable[..., Encoder]) -> Callable[..., Encoder]:
         if name in _factories:
             raise ValueError(f"encoder {name!r} is already registered")
         _factories[name] = factory
         if test_only:
             _test_only.add(name)
+        if spec is not None:
+            _specs[name] = spec
         return factory
 
     return deco
@@ -51,6 +56,12 @@ def _discover() -> None:
 def list_encoders() -> list[EncoderEntry]:
     _discover()
     return [EncoderEntry(n, n in _test_only) for n in sorted(_factories)]
+
+
+def encoder_spec(name: str) -> EncoderSpec | None:
+    """The spec registered with `name`, or None if it is only known after loading."""
+    _discover()
+    return _specs.get(name)
 
 
 def load_encoder(name: str, **overrides: Any) -> Encoder:

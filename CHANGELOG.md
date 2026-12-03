@@ -18,3 +18,7 @@
 - `patching=` takes a factory for any unsealed wsi-patching pipeline, and warns when its mpp or tile size differs from the spec.
 - On-disk io: atomic per-slide HDF5 writer and reader with `lzf` and float16 or float32, stale temp cleanup, per-shard JSONL manifest with fsync per row, the resume planner `plan_work` with a config hash guard, a bounded `WriterThread`, and `FeatureDataset` with labels and nested-dim slicing on read.
 - `Embedder.to_disk()`: resumable output with `run.yaml`, `config.yaml`, per-slide h5 and per-shard manifests, `retry_failed`, sharding by `shard="i/n"` or `RANK` and `WORLD_SIZE`, and graceful SIGTERM and SIGINT handling that exits with `EXIT_REQUEUE` (75).
+- `wsi-embed` CLI with `run`, `status`, `verify`, `inspect` and `list-encoders [--verbose]`. `run` takes a YAML `--config` and flags, and slides as paths, globs or a CSV with `slide_id,path`. The progress line shows patches/s and failures.
+- `to_disk` takes a mapping of `wsi_id` to path, and `run.yaml` lists every encoder in the dir.
+- `register_encoder(..., spec=)` and `encoder_spec()` give a spec without loading the model.
+- Frozen on-disk format, documented in `docs/format.md`, with a golden output dir in `tests/data/golden/`.
