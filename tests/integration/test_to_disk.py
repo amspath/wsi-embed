@@ -27,8 +27,8 @@ def mtimes(d: Path) -> dict[str, int]:
 
 def test_layout_and_equal_to_embed_slide(cohort, tmp_path):
     emb, _ = embedder()
-    d = emb.to_disk(cohort[:3], tmp_path, num_workers=3)
-    assert d == tmp_path / ENC
+    assert emb.to_disk(cohort[:3], tmp_path, num_workers=3) == tmp_path
+    d = tmp_path / ENC
     assert yaml.safe_load((tmp_path / "run.yaml").read_text())["encoders"] == [ENC]
     cfg = yaml.safe_load((d / "config.yaml").read_text())
     assert cfg["spec"]["license"] == "Apache-2.0" and len(cfg["config_hash"]) == 16
@@ -67,7 +67,7 @@ def test_changed_config_raises(tissue_slide, tmp_path):
 
 def test_blank_slide_gives_empty_file(blank_slide, tmp_path):
     with pytest.warns(UserWarning, match="no patches"):
-        d = embedder()[0].to_disk([blank_slide], tmp_path)
+        d = embedder()[0].to_disk([blank_slide], tmp_path) / ENC
     assert read_h5(h5_path(d, "blank")).features.shape == (0, 192)
     r = read_manifest(d)["blank"]
     assert (r.status, r.n_patches) == ("success", 0)
@@ -75,7 +75,7 @@ def test_blank_slide_gives_empty_file(blank_slide, tmp_path):
 
 def test_corrupt_slide_fails_and_retries(corrupt_slide, tissue_slide, tmp_path):
     emb, _ = embedder()
-    d = emb.to_disk([corrupt_slide, tissue_slide], tmp_path, num_workers=2)
+    d = emb.to_disk([corrupt_slide, tissue_slide], tmp_path, num_workers=2) / ENC
     r = read_manifest(d)["corrupt"]
     assert r.status == "failed" and r.error and not h5_path(d, "corrupt").exists()
     assert list(emb.failed) == ["corrupt"]
