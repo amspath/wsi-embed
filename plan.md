@@ -125,12 +125,12 @@ Each preset copies its model's reference setup 1-on-1. Source order: model card,
 
 | Preset | Read | Model input | Mean / std | Output | Autocast | Load |
 |---|---|---|---|---|---|---|
-| `uni2-h` | 256 px @ 0.5 mpp | 224, bilinear | ImageNet | 1536, CLS | bf16 | timm hf-hub with card kwargs |
+| `uni2-h` | 256 px @ 0.5 mpp | 224, bilinear | ImageNet | 1536, CLS | none | timm hf-hub with card kwargs |
 | `virchow2` | 224 px @ 0.5 mpp | 224, bicubic | ImageNet | 2560, CLS + mean of patch tokens (registers excluded) | fp16 | timm hf-hub, SwiGLUPacked, SiLU |
 | `virchow2-cls` | as `virchow2` | as `virchow2` | ImageNet | 1280, CLS | fp16 | as `virchow2` |
 | `h-optimus-1` | 224 px @ 0.5 mpp | 224, none | (0.707, 0.579, 0.704) / (0.212, 0.230, 0.178) | 1536, CLS | fp16 | timm hf-hub, no Bioptimus SDK |
 | `conch-v1.5` | 512 px @ 0.5 mpp | 448, bilinear | ImageNet | 768, attentional pooler + LayerNorm | fp16 | own loader, native pos-embed grid |
-| `pathryoshka-b` | 224 px @ 0.5 mpp (wsi-embed) | 224, per hub config | per hub config | 768, CLS, nested 384/192/96/48 | per hub config | timm hf-hub |
+| `pathryoshka-b` | 224 px @ 0.5 mpp (wsi-embed) | 224, bicubic | ImageNet | 768, CLS, nested 384/192/96/48 | fp16 | timm hf-hub |
 | `resnet50-tv` | 256 px @ 0.5 mpp | 224, bilinear, antialias | ImageNet | 1024, layer3 + avg pool | none | timm `resnet50.tv_in1k` |
 
 Exact values are confirmed against the gated configs during M3. Notes:
