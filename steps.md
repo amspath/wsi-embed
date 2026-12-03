@@ -84,14 +84,14 @@ G2 is cleared: wsi-patching v0.5.6 contains M0.4 to M0.6, and v0.6.0 adds produc
 | M1.5 | `Embedder.embed()` and `embed_slide()` | M0.11, M1.1 to M1.4 | done |
 | M1.6 | Custom patching factories | M1.5 | done |
 | M1.7 | Real-slide GPU smoke test | M1.5 | done |
-| M2.1 | HDF5 writer and reader | M0.7 | todo |
-| M2.2 | Manifest and resume planner | M0.10 | todo |
-| M2.3 | Writer thread with backpressure | M2.1 | todo |
+| M2.1 | HDF5 writer and reader | M0.7 | done |
+| M2.2 | Manifest and resume planner | M0.10 | done |
+| M2.3 | Writer thread with backpressure | M2.1 | done |
 | M2.4 | `Embedder.to_disk()` | M1.5, M2.1 to M2.3 | todo |
 | M2.5 | Graceful shutdown and crash safety | M2.4 | todo |
 | M2.6 | Sharding | M2.4 | todo |
 | M2.7 | CLI | M2.4 to M2.6 | todo |
-| M2.8 | `FeatureDataset` | M2.1 | todo |
+| M2.8 | `FeatureDataset` | M2.1 | done |
 | M2.9 | Freeze the on-disk format | M2.4, M2.7, M2.8 | todo |
 | M3.1 | Preset framework, parity harness, `resnet50-tv` | M1.5, M2.7 | todo |
 | M3.2 | `uni2-h` | M3.1 | todo |
@@ -810,3 +810,7 @@ Done when all pass and, after G4, the tag `v0.1.0` and the PyPI release exist.
 | 2026-12-03 | M1.1 | `StreamWriterBase.start_writer` calls `batch.wait_ready()` with no stream before `stream()` runs, so overriding `stream()` alone blocks the host on every batch. | Read wsi-patching 0.6.0 `start_writer`. | `Sink.start_writer` wraps the queue: each batch gets `wait_ready(consumer_stream)` and its `ready_event` cleared, so the base wait is a no-op. Resolved 2026-12-03: fixed upstream in wsi-patching 0.6.1 (amspath/wsi-patching-pipeline#96). wsi-embed depends on `wsi-patching>=0.6.1`, and the sink sets `consumer_stream` instead of wrapping the queue. |
 | 2026-12-03 | M1.5 | The consumer copies cupy patches into a torch tensor and drops its reference. cupy frees the block on the producer stream, which can reuse it before the consumer stream reads it. | | The embedder clones each GPU batch on the consumer stream and keeps the cupy array until a CUDA event after the clone has fired. Costs one extra uint8 copy on the GPU. |
 | 2026-12-03 | M1.5 | The embedder shows progress with `tqdm`, which M0.1 did not list. | | Added `tqdm` to the dependencies. It was already installed through `huggingface_hub`. |
+| 2026-12-03 | M2.3 | plan.md's layout has no module for the writer thread. | | Added `io/writer.py` with `WriterThread` and `save_slide` (h5 first, then the manifest row). A failed job does not stop later jobs, so close still drains finished slides. |
+| 2026-12-03 | M2.1 | `cleanup_stale_tmp(dir)` removes every temp file, including those of another shard writing into the same dir at the same time (M2.6). | | `cleanup_stale_tmp(dir, wsi_ids=None)` takes an optional set of ids. `to_disk` passes its shard's slides. |
+| 2026-12-03 | M2.8 | The step does not say what happens to a slide with no label. | | `FeatureDataset` raises `KeyError` at construction when `labels` misses a finished slide. Extra labels are ignored. |
+| 2026-12-03 | M2.2 | Two shards can hold rows for one slide after the shard count changes. | | `read_manifest` keeps the latest row per slide, and a success row beats a failed one. Done still means the h5 exists. |
