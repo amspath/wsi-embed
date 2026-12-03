@@ -14,3 +14,5 @@
 - The default pipeline drops glass with `LowContrastBackgroundFilter` before `OtsuFilter()`. This changes the config hash.
 - Depend on `wsi-patching>=0.6.1`: writers can wait on a consumer stream instead of the host.
 - Engine parts: `Sink` stream writer, cross-slide `Batcher` and `Reassembler`, DLPack `as_nchw` and `model_input`, and a runtime with device pick, precision plans, warmup with a friendly out-of-memory error, and async device-to-host copies.
+- `Embedder` with `embed()`, `embed_slide()` and `pipeline()`, and `SlideEmbedding`. Failed slides go to `Embedder.failed`.
+- `patching=` takes a factory for any unsealed wsi-patching pipeline, and warns when its mpp or tile size differs from the spec.

@@ -25,6 +25,8 @@ Reading, tissue filtering and patching come from [wsi-patching](https://github.c
 
 **Config hash**: a short hash of everything that changes the numbers on disk. That is the spec (minus license and sources), the patching pipeline, precision and output dtype. Batch size, workers and paths do not count. A run refuses to write into an output folder made with a different hash.
 
+**`Embedder`**: the entry point. `Embedder("uni2-h").embed_slide(path)` gives a `SlideEmbedding`: features, level-0 coords and metadata for one slide and encoder. `embed(slides)` yields one per slide and collects failures in `emb.failed`. `emb.pipeline(slides)` returns the patching pipeline, so `dry_run()` shows what will be read.
+
 **Oracle**: [tests/oracle.py](../tests/oracle.py) is a slow, plain CPU version of the whole path. The fast engine is tested against it. It stays for the life of the project.
 
 ## Data flow

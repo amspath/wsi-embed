@@ -111,3 +111,21 @@ def real_slide() -> str:
             pytest.skip(f"real_slide unavailable offline: {e}")
         tmp.rename(path)
     return str(path)
+
+
+@pytest.fixture
+def mean_rgb():
+    """An encoder whose features are the mean RGB of each tile, in 0 to 255."""
+    from dataclasses import replace
+
+    import torch
+
+    from wsi_embed import wrap
+    from wsi_embed.encoders.presets.test_models import VIT_TINY_RANDOM
+
+    class MeanRGB(torch.nn.Module):
+        def forward(self, x):
+            return x.mean((2, 3))
+
+    spec = replace(VIT_TINY_RANDOM, name="mean-rgb", embed_dim=3, mean=(0.0,) * 3, std=(1 / 255,) * 3)
+    return wrap(MeanRGB(), spec)
