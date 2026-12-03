@@ -62,6 +62,7 @@ src/wsi_embed/
   io/
     _h5.py               per-slide HDF5 writer and reader (private seam, no public Store protocol yet)
     manifest.py          per-shard JSONL manifest, resume, retry-failed
+    writer.py            writer thread with a bounded queue: h5, then manifest row
     dataset.py           FeatureDataset
   config.py              EmbedConfig dataclasses, YAML round-trip, config hash
   cli.py                 tyro-generated CLI

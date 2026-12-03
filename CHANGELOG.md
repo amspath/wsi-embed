@@ -16,3 +16,4 @@
 - Engine parts: `Sink` stream writer, cross-slide `Batcher` and `Reassembler`, DLPack `as_nchw` and `model_input`, and a runtime with device pick, precision plans, warmup with a friendly out-of-memory error, and async device-to-host copies.
 - `Embedder` with `embed()`, `embed_slide()` and `pipeline()`, and `SlideEmbedding`. Failed slides go to `Embedder.failed`.
 - `patching=` takes a factory for any unsealed wsi-patching pipeline, and warns when its mpp or tile size differs from the spec.
+- On-disk io: atomic per-slide HDF5 writer and reader with `lzf` and float16 or float32, stale temp cleanup, per-shard JSONL manifest with fsync per row, the resume planner `plan_work` with a config hash guard, a bounded `WriterThread`, and `FeatureDataset` with labels and nested-dim slicing on read.
