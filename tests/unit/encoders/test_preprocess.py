@@ -59,7 +59,7 @@ def test_preprocess_override_is_honored():
 
 @pytest.mark.gpu
 def test_cupy_view_shares_memory():
-    import cupy as cp
+    cp = pytest.importorskip("cupy")
 
     a = cp.asarray(tiles(8))
     x = as_nchw(a)
@@ -70,7 +70,7 @@ def test_cupy_view_shares_memory():
 @pytest.mark.gpu
 @pytest.mark.parametrize("interpolation,center_crop,tile", CASES)
 def test_gpu_matches_torchvision_cpu(interpolation, center_crop, tile):
-    import cupy as cp
+    cp = pytest.importorskip("cupy")
 
     spec = replace(SPEC, interpolation=interpolation, center_crop=center_crop, tile_size=tile)
     a = tiles(tile)

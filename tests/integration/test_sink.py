@@ -45,14 +45,14 @@ def test_cpu_events_and_totals(cohort, corrupt_slide):
 
 @pytest.mark.gpu
 def test_gpu_waits_on_consumer_stream(cohort, corrupt_slide, monkeypatch):
-    import cupy as cp
+    cp = pytest.importorskip("cupy")
 
     seen, wait = [], CollatedPatchBatch.wait_ready
     monkeypatch.setattr(CollatedPatchBatch, "wait_ready", lambda b, s=None: (seen.append((b, s)), wait(b, s))[1])
     stream = torch.cuda.Stream()
     items = run([*cohort, corrupt_slide], use_gpu=True, stream=stream)
     batches = [b for b in items if isinstance(b, CollatedPatchBatch)]
-    check_events(items, cohort, corrupt_slide)
+    assert all(s is stream for _, s in seen)
+    assert [id(b) for b, _ in seen] == [id(b) for b in batches]
     assert batches and all(isinstance(b.patches, cp.ndarray) for b in batches)
-    waited = [b for b, s in seen if s is stream]
-    assert len(waited) == len(batches) and all(any(b is w for w in waited) for b in batches)
+    check_events(items, cohort, corrupt_slide)

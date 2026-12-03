@@ -2066,14 +2066,14 @@ requires-dist = [
     { name = "torch" },
     { name = "ty", marker = "extra == 'dev'" },
     { name = "tyro" },
-    { name = "wsi-patching", specifier = ">=0.6.0" },
+    { name = "wsi-patching", specifier = ">=0.6.1" },
     { name = "wsi-patching", extras = ["gpu"], marker = "extra == 'gpu'" },
 ]
 provides-extras = ["dev", "gpu"]
 
 [[package]]
 name = "wsi-patching"
-version = "0.6.0"
+version = "0.6.1"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastslide" },
@@ -2085,9 +2085,9 @@ dependencies = [
     { name = "rtree" },
     { name = "webdataset" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/6a/08/6158cb49e85a8e82f43399f539ac1f9046a76dac873e3efb386081de0393/wsi_patching-0.6.0.tar.gz", hash = "sha256:d64cfd7ddce98cc70f8b38ef537704d2f5b632218de51ae7423c6f9a0383ecba", size = 6000056, upload-time = "2026-12-03T08:58:40.627Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/f9/10/706fcaa75c38ff055d5ab2012fe5158bee9fa30ae7c9ea919518bcc5e15a/wsi_patching-0.6.1.tar.gz", hash = "sha256:ec5500b171f11902d24198befaa62b04ed881c67d53e85711a9aee07464d1b26", size = 6000376, upload-time = "2026-12-03T09:51:26.078Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/58/81/4b1d0b29917113b397246e95ef8205cbd18ae753376a5e5420769190eb72/wsi_patching-0.6.0-py3-none-any.whl", hash = "sha256:973840c83b6c02c065e7d13eee92184112ff8c599cc4844543463a7d7d9ca437", size = 5831015, upload-time = "2026-12-03T08:58:38.921Z" },
+    { url = "https://files.pythonhosted.org/packages/fd/79/d6044d114afd2f593701e331afa02384ad5dfa149f14c75bff06b95a7547/wsi_patching-0.6.1-py3-none-any.whl", hash = "sha256:0ceecc7987a62558f5b750e72802b697f51665ca711c6b26afae74ece13be1ec", size = 5831160, upload-time = "2026-12-03T09:51:24.312Z" },
 ]
 
 [package.optional-dependencies]

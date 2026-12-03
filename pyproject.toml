@@ -23,7 +23,7 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
 ]
 dependencies = [
-    "wsi-patching>=0.6.0",
+    "wsi-patching>=0.6.1",
     "torch",
     "timm",
     "huggingface_hub",
