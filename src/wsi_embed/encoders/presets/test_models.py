@@ -23,7 +23,7 @@ VIT_TINY_RANDOM = EncoderSpec(
 )
 
 
-@register_encoder("vit-tiny-random", test_only=True)
+@register_encoder("vit-tiny-random", test_only=True, spec=VIT_TINY_RANDOM)
 def vit_tiny_random() -> WrappedEncoder:
     """Random-init timm ViT-tiny, seed 0, no download. For tests only."""
     with torch.random.fork_rng():

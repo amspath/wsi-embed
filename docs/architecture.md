@@ -29,6 +29,8 @@ Reading, tissue filtering and patching come from [wsi-patching](https://github.c
 
 **`to_disk`**: `emb.to_disk(slides, out_dir)` writes `run.yaml`, then `<encoder>/config.yaml`, one `h5/<wsi_id>.h5` per slide and a `manifest.<shard>.jsonl` row per finished or failed slide. A file that exists is done, so a rerun only embeds what is missing. Each process takes the shard `sorted(wsi_ids)[i::n]`, from `shard="i/n"` or `RANK` and `WORLD_SIZE`. On SIGTERM or SIGINT it stops reading, writes the slides already embedded and exits with 75, so SLURM can requeue it.
 
+**CLI**: `wsi-embed run --slides "data/*.svs" --encoders uni2-h --out features/` calls `to_disk` once per encoder. Every flag is an `EmbedConfig` field, and `--config embed.yaml` loads the same fields from YAML. `status`, `verify` and `inspect` read an output dir. The files are described in [format.md](format.md).
+
 **Oracle**: [tests/oracle.py](../tests/oracle.py) is a slow, plain CPU version of the whole path. The fast engine is tested against it. It stays for the life of the project.
 
 ## Data flow

@@ -90,9 +90,9 @@ G2 is cleared: wsi-patching v0.5.6 contains M0.4 to M0.6, and v0.6.0 adds produc
 | M2.4 | `Embedder.to_disk()` | M1.5, M2.1 to M2.3 | done |
 | M2.5 | Graceful shutdown and crash safety | M2.4 | done |
 | M2.6 | Sharding | M2.4 | done |
-| M2.7 | CLI | M2.4 to M2.6 | todo |
+| M2.7 | CLI | M2.4 to M2.6 | done |
 | M2.8 | `FeatureDataset` | M2.1 | done |
-| M2.9 | Freeze the on-disk format | M2.4, M2.7, M2.8 | todo |
+| M2.9 | Freeze the on-disk format | M2.4, M2.7, M2.8 | done |
 | M3.1 | Preset framework, parity harness, `resnet50-tv` | M1.5, M2.7 | todo |
 | M3.2 | `uni2-h` | M3.1 | todo |
 | M3.3 | `virchow2`, `virchow2-cls` | M3.1 | todo |
@@ -818,3 +818,9 @@ Done when all pass and, after G4, the tag `v0.1.0` and the PyPI release exist.
 | 2026-12-03 | M2.4 | The plan does not say how to time one slide when slides are read and embedded interleaved. | | The manifest's `seconds` is the wall time since the previous slide finished. |
 | 2026-12-03 | M2.5 | A SIGTERM that lands after the last slide finished still raises `SystemExit(EXIT_REQUEUE)`. | | Kept. The requeued run finds nothing to do and exits 0. |
 | 2026-12-03 | M2.5 | Two signals sent back to back reach Python as one, since CPython coalesces pending signals of one kind. | | The test waits for the first signal's message on stderr before sending the second. |
+| 2026-12-03 | M2.7 | `Embedder` takes one encoder until M3.8. | | `run` with several encoders runs them one after another, each with its own read pass. `to_disk` keeps every encoder already listed in `run.yaml`. |
+| 2026-12-03 | M2.7 | wsi-patching names each slide by its file stem, so a CSV `slide_id` cannot reach the pipeline. | | `to_disk` also takes a mapping of `wsi_id` to path and renames results from the stem. Two paths with one stem still raise. |
+| 2026-12-03 | M2.7 | The output dir does not record the slide list, so `status` cannot know which slides are missing. | | `status --slides ...` counts against those slides. Without it, missing counts slides seen in any manifest of the dir. |
+| 2026-12-03 | M2.7 | `compile` and `profile` are config fields, but come with M4.2 and M4.1. | | `run` warns and ignores them. |
+| 2026-12-03 | M2.7 | `list-encoders --verbose` would have to build each model, and download gated weights, to read its spec. | | `register_encoder(name, spec=...)` stores the spec, and `encoder_spec(name)` reads it without loading. Encoders without one show `unknown until loaded`. |
+| 2026-12-03 | M2.9 | CPU kernels can round differently across machines. | | The fresh run must match the golden `coords` exactly and `features` within float16 tolerance (1e-3), not byte for byte. `tests/make_golden.py` rebuilds the golden dir. |

@@ -16,6 +16,7 @@ def isolated(monkeypatch):
     registry._discover()
     monkeypatch.setattr(registry, "_factories", dict(registry._factories))
     monkeypatch.setattr(registry, "_test_only", set(registry._test_only))
+    monkeypatch.setattr(registry, "_specs", dict(registry._specs))
 
 
 def test_duplicate_name_raises():
@@ -54,6 +55,12 @@ def test_hf_hub_needs_spec():
 
 def test_vit_tiny_random_is_test_only():
     assert ("vit-tiny-random", True) in list_encoders()
+
+
+def test_registered_spec_needs_no_load():
+    register_encoder("no-spec")(load_encoder)
+    assert registry.encoder_spec("vit-tiny-random") == VIT_TINY_RANDOM
+    assert registry.encoder_spec("no-spec") is None
 
 
 def test_vit_tiny_random_is_deterministic():
