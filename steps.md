@@ -31,6 +31,8 @@ If a step hits a human gate, set the status to `blocked: G<n>` and move on.
 uv run ruff check .
 uv run ruff format --check .
 uv run ty check
+uv run python scripts/gen_docs.py --check
+uv run mkdocs build --strict
 uv run pytest tests/unit
 uv run pytest tests/integration
 ```
@@ -104,9 +106,9 @@ G2 is cleared: wsi-patching v0.5.6 contains M0.4 to M0.6, and v0.6.0 adds produc
 | M4.1 | Profiler rows | M2.4 | done |
 | M4.2 | `torch.compile` and CUDA graphs | M1.5 | done |
 | M4.3 | Throughput benchmarks | M3.8, M4.1, M4.2 | done (target missed: amspath/wsi-embed#12) |
-| M4.4 | Multi-GPU scaling and SLURM example | M2.6, M4.3 | todo |
-| M4.5 | Docs site | M3.8 | todo |
-| M4.6 | Examples | M3.8 | todo |
+| M4.4 | Multi-GPU scaling and SLURM example | M2.6, M4.3 | blocked: G3 |
+| M4.5 | Docs site | M3.8 | done |
+| M4.6 | Examples | M3.8 | done |
 | M4.7 | Plan traceability audit | all above | todo |
 | M4.8 | Release v0.1.0 | M4.7 | todo |
 
@@ -839,3 +841,6 @@ Done when all pass and, after G4, the tag `v0.1.0` and the PyPI release exist.
 | 2026-12-07 | M4.2 | `compile` and `cuda_graphs` change features slightly (cosine >= 0.999 to eager), but the config hash leaves them out, so a resumed dir can mix compiled and eager slides. | | Kept. The hash covers what changes features beyond float tolerance, like `precision`. |
 | 2026-12-07 | M4.2 | `torch.compile(mode="reduce-overhead")` reuses its output buffer on the next replay, while the async copy to the host still reads it on a side stream. | | With `cuda_graphs`, each call marks a new cudagraph step and clones the output. Costs one (B, D) copy per batch. |
 | 2026-12-07 | M4.3 | The step does not say how to bound "the model phase" for GPU busy. | | NVML samples from the first read of the timed run to its last result, after a warmup run on `CMU-1-Small-Region`. This counts the reading ramp-up and tail. |
+| 2026-12-07 | M4.4 | The dev machine has one GPU (`nvidia-smi -L`), so G3 is not met. | | Status `blocked: G3`. M4.5 and M4.6 went first. `docs/resume.md` has a SLURM array sketch; `examples/slurm_array.sh` stays with M4.4. |
+| 2026-12-07 | M4.5 | mkdocs `--strict` fails on links out of `docs/`, and the step does not say how CI runs the docs checks. | | Links to `plan.md`, `steps.md`, tests and examples point at GitHub. `scripts/check.sh` runs `gen_docs.py --check` and `mkdocs build --strict`. |
+| 2026-12-07 | M4.6 | Synthetic slides need `tifffile`, which is only in the `dev` extra. | | The examples import it only when they write synthetic slides. With `--slides`, they need only the base install. Each example exits 1 if any slide fails, so the test cannot pass on skipped slides. |
