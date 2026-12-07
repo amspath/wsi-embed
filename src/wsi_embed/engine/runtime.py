@@ -1,9 +1,12 @@
-"""Device, precision, warmup, compile and async device-to-host copies for the model loop."""
+"""Device, precision, warmup, compile, timings and async device-to-host copies for the model loop."""
 
 from __future__ import annotations
 
-from collections.abc import Callable
-from contextlib import AbstractContextManager
+import threading
+import time
+from collections import defaultdict, deque
+from collections.abc import Callable, Generator, Mapping
+from contextlib import AbstractContextManager, contextmanager, nullcontext
 from typing import NamedTuple, cast
 
 import torch
@@ -52,11 +55,78 @@ def autocast(device: torch.device, plan: Plan) -> AbstractContextManager:
     return torch.autocast(device.type, dtype=plan.autocast, enabled=plan.autocast is not None)
 
 
+class Timings:
+    """Seconds and calls per row. GPU work is timed with CUDA events, which are read once they fired."""
+
+    def __init__(self, device: torch.device) -> None:
+        self.cuda = device.type == "cuda"
+        self._rows: defaultdict[str, list[float]] = defaultdict(lambda: [0.0, 0])
+        self._events: deque[tuple[str, torch.cuda.Event, torch.cuda.Event]] = deque()
+        self._lock = threading.Lock()
+
+    def add(self, row: str, seconds: float, calls: int = 1) -> None:
+        with self._lock:
+            r = self._rows[row]
+            r[0] += seconds
+            r[1] += calls
+
+    @contextmanager
+    def gpu(self, row: str) -> Generator[None]:
+        """Time the device work queued on the current stream inside the block."""
+        if not self.cuda:
+            with self.host(row):
+                yield
+            return
+        start, end = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+        start.record()
+        yield
+        end.record()
+        self._events.append((row, start, end))
+        self._fold(wait=False)
+
+    def run(self, row: str, fn: Callable[[], object]) -> None:
+        with self.host(row):
+            fn()
+
+    @contextmanager
+    def host(self, row: str) -> Generator[None]:
+        t = time.perf_counter()
+        yield
+        self.add(row, time.perf_counter() - t)
+
+    def rows(self) -> dict[str, tuple[float, int]]:
+        """`row -> (seconds, calls)`. Waits for pending CUDA events."""
+        self._fold(wait=True)
+        with self._lock:
+            return {k: (s, int(n)) for k, (s, n) in self._rows.items()}
+
+    def _fold(self, wait: bool) -> None:
+        while self._events and (wait or self._events[0][2].query()):
+            row, start, end = self._events.popleft()
+            end.synchronize()
+            self.add(row, start.elapsed_time(end) / 1000)
+
+
+def table(rows: Mapping[str, tuple[float, int]]) -> str:
+    """Rows sorted by seconds: name, calls, seconds and ms per call."""
+    lines = [f"{'row':32} {'calls':>8} {'seconds':>10} {'ms/call':>10}"]
+    for k, (s, n) in sorted(rows.items(), key=lambda kv: -kv[1][0]):
+        lines.append(f"{k:32} {n:8d} {s:10.3f} {s / max(n, 1) * 1000:10.3f}")
+    return "\n".join(lines)
+
+
 @torch.inference_mode()
-def forward(enc: Encoder, x: Tensor, plan: Plan) -> Tensor:
-    """uint8 (B, 3, H, W) tiles -> (B, D) features, preprocessed and run under the precision plan."""
+def forward(enc: Encoder, x: Tensor, plan: Plan, timings: Timings | None = None) -> Tensor:
+    """uint8 (B, 3, H, W) tiles -> (B, D) features, preprocessed and run under the precision plan.
+
+    With `timings`, adds to the rows `preprocess` and `model:<encoder>`.
+    """
+    timed = timings.gpu if timings else lambda row: nullcontext()
     with autocast(x.device, plan):
-        return enc(model_input(enc, x, plan.weights))
+        with timed("preprocess"):
+            x = model_input(enc, x, plan.weights)
+        with timed(f"model:{enc.spec.name}"):
+            return enc(x)
 
 
 def warmup(enc: Encoder, batch_size: int, device: torch.device, plan: Plan) -> None:

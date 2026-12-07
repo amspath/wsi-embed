@@ -28,3 +28,5 @@
 - Presets `uni2-h`, `virchow2`, `virchow2-cls`, `h-optimus-1`, `conch-v1.5` and `pathryoshka-b`, each pinned to a hub commit with a parity test against its reference.
 - Bilinear and bicubic resizes in `preprocess` now give the same uint8 values as PIL, using PIL's fixed-point weights.
 - `register_encoder(..., hub_files=)` limits `download` to the files a preset needs.
+- `Embedder` takes several encoders and groups them by patching. Each group reads a slide once, and `to_disk` resumes per `(slide, encoder)`. `run.yaml` gains `groups`. `to_disk` now returns the output dir, not the encoder dir. `wsi-embed run` embeds all encoders in one run.
+- `Embedder.timings` with `patching`, `preprocess`, `model:<encoder>` and `write` rows. `profile=True` adds a row per wsi-patching stage (`PatchExtractor`, `OtsuFilter`, ...) and prints them as a table at the end of a run. Needs `wsi-patching>=0.6.2`.

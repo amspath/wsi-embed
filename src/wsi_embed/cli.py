@@ -60,29 +60,29 @@ def run_command(default: EmbedConfig):
                 f"HF_HUB_OFFLINE is set and these weights are not cached: {', '.join(missing)}. "
                 f"Run this with network access first: wsi-embed download {' '.join(missing)}"
             )
-        if cfg.compile or cfg.profile:
-            warnings.warn("compile and profile are not supported yet and are ignored", stacklevel=2)
-        timings = []
+        if cfg.compile:
+            warnings.warn("compile is not supported yet and is ignored", stacklevel=2)
+        emb = Embedder(
+            cfg.encoders,
+            batch_size={n: cfg.batch_sizes.get(n, cfg.batch_size) for n in cfg.encoders},
+            precision=cfg.precision,
+            keep_meta=cfg.keep_meta,
+            progress=cfg.progress,
+            profile=cfg.profile,
+        )
+        t = time.perf_counter()
+        emb.to_disk(
+            slides,
+            cfg.out,
+            cfg.num_workers,
+            shard=cfg.shard,
+            retry_failed=cfg.retry_failed,
+            dtype=cfg.dtype,
+            compression=cfg.compression,
+        )
         for name in cfg.encoders:
-            emb = Embedder(
-                name,
-                batch_size=cfg.batch_sizes.get(name, cfg.batch_size),
-                precision=cfg.precision,
-                keep_meta=cfg.keep_meta,
-                progress=cfg.progress,
-            )
-            t = time.perf_counter()
-            emb.to_disk(
-                slides,
-                cfg.out,
-                cfg.num_workers,
-                shard=cfg.shard,
-                retry_failed=cfg.retry_failed,
-                dtype=cfg.dtype,
-                compression=cfg.compression,
-            )
-            timings.append(f"{name}: {time.perf_counter() - t:.1f} s, {len(emb.failed)} failed")
-        print("\n".join(timings))
+            print(f"{name}: {emb.timings.get(f'model:{name}', (0.0,))[0]:.1f} s model")
+        print(f"total: {time.perf_counter() - t:.1f} s, {len(emb.failed)} failed")
 
     return run
 

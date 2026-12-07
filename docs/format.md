@@ -22,6 +22,7 @@ Writers write each file to a temp name next to it, then rename it. A temp h5 is 
 | Key | Type | Meaning |
 |---|---|---|
 | `encoders` | list of str | Every encoder written into this dir, sorted. |
+| `groups` | list of lists of str | Encoders that shared one read pass, in run order. Groups of the last run replace older groups with any of the same encoders. |
 | `shards` | int | Number of shards of the last run. |
 | `versions` | map str to str | Versions of `wsi-embed`, `wsi-patching`, `torch` and `timm` of the last run. |
 
@@ -53,7 +54,7 @@ One JSON object per line, appended and fsynced per slide. A line is written afte
 | `path` | str | Slide path as given to the run. |
 | `n_patches` | int | Rows in the h5 file. 0 for a failed slide. |
 | `status` | str | `success` or `failed`. |
-| `seconds` | float | Wall time since the previous slide of this shard finished. |
+| `seconds` | float | Wall time since the previous slide of this shard and encoder finished. |
 | `error` | str or null | Error message for a failed slide, else null. |
 
 Readers merge all shard files. A slide can have more than one line after a retry or a change in shard count. The latest line wins, and `success` beats `failed`. A partial last line from a killed writer is skipped. A slide is done when its h5 file exists.

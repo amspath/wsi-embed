@@ -100,8 +100,8 @@ G2 is cleared: wsi-patching v0.5.6 contains M0.4 to M0.6, and v0.6.0 adds produc
 | M3.5 | `conch-v1.5` | M3.1 | done |
 | M3.6 | `pathryoshka-b` | M3.1 | done |
 | M3.7 | `download` command and offline fail-fast | M3.1 | done |
-| M3.8 | Multi-encoder groups and partial resume | M2.4, M3.1 | todo |
-| M4.1 | Profiler rows | M2.4 | todo |
+| M3.8 | Multi-encoder groups and partial resume | M2.4, M3.1 | done |
+| M4.1 | Profiler rows | M2.4 | done |
 | M4.2 | `torch.compile` and CUDA graphs | M1.5 | todo |
 | M4.3 | Throughput benchmarks | M3.8, M4.1, M4.2 | todo |
 | M4.4 | Multi-GPU scaling and SLURM example | M2.6, M4.3 | todo |
@@ -832,3 +832,7 @@ Done when all pass and, after G4, the tag `v0.1.0` and the PyPI release exist.
 | 2026-12-03 | M3.5 | TITAN's repo holds 720 MB besides the CONCH weights, and H-optimus-1 ships its weights twice. | | `register_encoder` takes `hub_files`, and `download` fetches only those. |
 | 2026-12-03 | M3.5 | TITAN's `conch_v1_5.py` needs `einops` and `einops-exts`. | | Added both to the `dev` extra for the parity reference only. |
 | 2026-12-03 | M3.6 | The plan says "per hub config" for Pathryoshka's autocast, but the hub config has none. | | fp16 from the card's "Training precision: fp16". Parity against the card's fp32 forward: min 0.99996. |
+| 2026-12-03 | M3.8 | plan.md does not say where the encoders of other groups live while one group runs, or what `embed_slide` does with several encoders. | | Only the running group's encoders sit on the device; the others move to the CPU. `embed_slide` and the `encoder` and `spec` attributes need exactly one encoder and raise ValueError otherwise. |
+| 2026-12-03 | M3.8 | `to_disk` returned the encoder dir, which has no meaning with several encoders. | | `to_disk` returns the output dir. `run.yaml` gains `groups`. The golden `run.yaml` was edited by hand, since the h5 files did not change. |
+| 2026-12-03 | M3.8 | A manifest row's `seconds` was the time since the previous slide finished, but slides now finish per encoder. | | `seconds` is the time since the previous slide of the same encoder finished. |
+| 2026-12-03 | M4.1 | The wsi-patching 0.6.1 profiler never records stage times: no stage calls `Profiler.add_time`, so `get_profile()` is always empty. | Ran `stream(profile=True)` on the cohort and read `pipeline.py` and `profiling.py`. | `profile=True` still turns it on and merges any stage rows it reports. wsi-embed adds its own `patching` row: host time the consumer waited for patch batches. GPU rows use CUDA events, so they do not sync the host. Resolved 2026-12-07: fixed in wsi-patching 0.6.2 (stages are timed in `Pipeline`, by class name). wsi-embed depends on `wsi-patching>=0.6.2` and reads the profile from the pipeline with the sink, which is where 0.6.2 stores it. |

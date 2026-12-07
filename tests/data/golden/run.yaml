@@ -1,5 +1,7 @@
 encoders:
 - vit-tiny-random
+groups:
+- - vit-tiny-random
 shards: 1
 versions:
   wsi-embed: 0.0.1.dev29+g80b1821c3
