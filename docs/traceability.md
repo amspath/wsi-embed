@@ -143,7 +143,7 @@ The line numbers point at plan.md as of v0.1.0.
 |---|---|---|---|
 | 84 | 213 | Every flag is an `EmbedConfig` field, and YAML configs round-trip. | `integration/test_cli.py::test_config_file_and_flags_give_same_config`, `unit/test_config.py::test_yaml_round_trip`, `unit/test_cli_args.py::test_config_arg` |
 | 85 | 216 | `run --slides --encoders --out`. | `integration/test_cli.py::test_csv_ids_and_duplicates`, `integration/test_cli.py::test_config_file_and_flags_give_same_config` |
-| 86 | 217 | `run --config --shard i/n`, or `RANK` and `WORLD_SIZE` from the environment. | `unit/test_config.py::test_parse_shard`, `integration/test_sharding.py::test_two_shards_split_and_match_single_run`, `integration/test_slurm_example.py::test_task_runs_its_shard` |
+| 86 | 217 | `run --config --shard i/n`, or `RANK` and `WORLD_SIZE` from the environment. | `unit/test_config.py::test_parse_shard`, `integration/test_sharding.py::test_two_shards_split_and_match_single_run`, `integration/test_slurm.py::test_task_runs_its_shard` |
 | 87 | 218 | `run --retry-failed`. | `integration/test_to_disk.py::test_corrupt_slide_fails_and_retries`, `unit/test_config.py::test_yaml_round_trip` |
 | 88 | 219 | `status`. | `integration/test_cli.py::test_status_counts` |
 | 89 | 220 | `verify`. | `integration/test_cli.py::test_verify` |
@@ -182,7 +182,7 @@ The line numbers point at plan.md as of v0.1.0.
 | 112 | 254 | Resume reads each slide once and runs only the missing encoders. Slides done for every encoder are skipped. | `integration/test_groups.py::test_partial_resume_runs_only_missing_encoder`, `integration/test_to_disk.py::test_resume_skips_done_and_recomputes_deleted`, `unit/io/test_manifest.py::test_partial_dir`, `unit/io/test_manifest.py::test_all_done` |
 | 113 | 254 | A changed config hash refuses to write into that encoder's dir. | `integration/test_to_disk.py::test_changed_config_raises`, `unit/io/test_manifest.py::test_mismatched_hash_names_encoder_and_both_hashes` |
 | 114 | 255 | SIGTERM / SIGINT stop new slides, finish fully embedded slides, drop partial ones and flush manifests. | `unit/engine/test_signals.py::test_first_signal_sets_flag_and_handlers_come_back`, `integration/test_signals.py::test_sigterm_writes_finished_slides_and_exits_requeue`, `integration/test_to_disk.py::test_failure_after_a_signal_is_not_recorded` |
-| 115 | 255 | The exit code is distinct, for SLURM requeue. | `integration/test_signals.py::test_sigterm_writes_finished_slides_and_exits_requeue`, `integration/test_signals.py::test_second_signal_exits_at_once`, `integration/test_slurm_example.py::test_exit_75_requeues` |
+| 115 | 255 | The exit code is distinct, for SLURM requeue. | `integration/test_signals.py::test_sigterm_writes_finished_slides_and_exits_requeue`, `integration/test_signals.py::test_second_signal_exits_at_once`, `integration/test_slurm.py::test_exit_75_requeues` |
 | 116 | 255 | Hard kills are safe through atomic renames. | `integration/test_signals.py::test_rerun_after_sigkill_matches_uninterrupted_run` |
 | 117 | 255 | Each start removes stale temp files. | `unit/io/test_h5.py::test_cleanup_stale_tmp`, `integration/test_signals.py::test_rerun_after_sigkill_matches_uninterrupted_run` |
 | 118 | 255 | Nothing is checkpointed within a slide. | `integration/test_signals.py::test_sigterm_writes_finished_slides_and_exits_requeue` |
@@ -199,7 +199,7 @@ The line numbers point at plan.md as of v0.1.0.
 | 124 | 263 | Per-preset autocast and `channels_last`. | `unit/engine/test_runtime.py::test_precision_table`, `unit/encoders/test_preprocess.py::test_cpu_matches_torchvision` |
 | 125 | 263 | Optional `torch.compile` and CUDA graphs. | `integration/test_compile.py::test_compiled_matches_eager_without_recompiles` |
 | 126 | 264 | Async device-to-host copies on a side stream into pinned host buffers. | `unit/engine/test_runtime.py::test_gpu_d2h_matches_cpu_with_buffer_reuse` |
-| 127 | 265 | Multi-GPU is one process per GPU with sharded slides, each shard with its own manifest. | `integration/test_sharding.py::test_two_shards_split_and_match_single_run`, `integration/test_slurm_example.py::test_task_runs_its_shard` |
+| 127 | 265 | Multi-GPU is one process per GPU with sharded slides, each shard with its own manifest. | `integration/test_sharding.py::test_two_shards_split_and_match_single_run`, `integration/test_slurm.py::test_task_runs_its_shard` |
 | 128 | 266 | The profiler adds `preprocess`, `model:<encoder>` and `write` rows to wsi-patching's. | `integration/test_profile.py::test_profile_table_has_all_row_kinds` |
 | 129 | 270 | Benchmark: patches/s per preset and batch size. | `benchmarks/test_throughput.py::test_preset_throughput` |
 | 130 | 271 | Benchmark: multi-GPU scaling on 1, 2 and 4 GPUs, from local NVMe and network storage. | `benchmarks/test_scaling.py::test_scaling`. Ran on 2 MIG slices from local disk only: no 4-GPU node or network storage was available (M4.4). |
