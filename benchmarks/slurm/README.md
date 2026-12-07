@@ -13,7 +13,7 @@ Three steps. Run all of them from the repo root on the cluster. Send back the fi
 export SBATCH_PARTITION=gpu SBATCH_ACCOUNT=myaccount
 ```
 
-For a GPU type (for example `gpu:h100:4`), edit the `--gres` line in `scaling.sbatch`, or pass `--gres=gpu:h100:4` to `sbatch`.
+If the cluster wants a GPU type, set `export SBATCH_GRES=gpu:2g.24gb:1` (or `gpu:h100:1`) before `array_check.sh`, and pass `--gres=gpu:h100:4` to `sbatch` for the scaling job.
 
 ## 1. Prepare (login node, a few minutes)
 

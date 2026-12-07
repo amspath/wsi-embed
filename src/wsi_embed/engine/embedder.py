@@ -284,8 +284,8 @@ class Embedder:
         a slide once and runs only the encoders still missing it. `shard` is `(i, n)`, `"i/n"`, or None for RANK and
         WORLD_SIZE from the environment. This process takes `sorted(wsi_ids)[i::n]` and writes `manifest.<i>.jsonl`.
         Failed slides are skipped unless `retry_failed`. On SIGTERM or SIGINT it reads no new slides, writes those
-        already embedded and raises `SystemExit(EXIT_REQUEUE)`. A manifest row's `seconds` is the wall time since
-        the previous slide of that encoder finished.
+        already embedded and raises `SystemExit(EXIT_REQUEUE)`. Failures after the signal are not recorded, so they
+        rerun. A manifest row's `seconds` is the wall time since the previous slide of that encoder finished.
         """
         if isinstance(slides, Mapping):
             by_id = {w: str(p) for w, p in slides.items()}
@@ -334,6 +334,8 @@ class Embedder:
                 start = time.perf_counter()
                 last, patches = dict.fromkeys(names, start), 0
                 for x in bar:
+                    if sig.requested and isinstance(x, Failure):
+                        continue
                     w, now = by_stem[x.wsi_id], time.perf_counter()
                     secs, last[x.encoder], rows = now - last[x.encoder], now, manifest_path(out / x.encoder, i)
                     if isinstance(x, Failure):

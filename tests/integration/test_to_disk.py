@@ -1,5 +1,7 @@
 """`Embedder.to_disk()`: layout, equality with `embed_slide`, resume, the hash guard, empty and failed slides."""
 
+import os
+import signal
 from pathlib import Path
 
 import numpy as np
@@ -8,6 +10,8 @@ import torch
 import yaml
 
 from wsi_embed import Embedder
+from wsi_embed.engine.embedder import Failure
+from wsi_embed.engine.signals import EXIT_REQUEUE
 from wsi_embed.io._h5 import h5_path, read_h5
 from wsi_embed.io.manifest import manifest_path, read_manifest
 
@@ -85,3 +89,16 @@ def test_corrupt_slide_fails_and_retries(corrupt_slide, tissue_slide, tmp_path):
     assert n_lines() == lines and emb.failed == {}
     emb.to_disk([corrupt_slide, tissue_slide], tmp_path, retry_failed=True)
     assert n_lines() == lines + 1 and list(emb.failed) == ["corrupt"]
+
+
+def test_failure_after_a_signal_is_not_recorded(corrupt_slide, monkeypatch, tmp_path):
+    def run(self, g, jobs, num_workers, stop):
+        os.kill(os.getpid(), signal.SIGTERM)
+        assert stop()
+        yield Failure("corrupt", ENC, "interrupted read")
+
+    emb, _ = embedder()
+    monkeypatch.setattr(Embedder, "_run", run)
+    with pytest.raises(SystemExit, match=str(EXIT_REQUEUE)):
+        emb.to_disk([corrupt_slide], tmp_path)
+    assert read_manifest(tmp_path / ENC) == {} and emb.failed == {}
