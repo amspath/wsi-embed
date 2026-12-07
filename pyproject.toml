@@ -43,6 +43,7 @@ wsi-embed = "wsi_embed.cli:main"
 
 [project.urls]
 Repository = "https://github.com/amspath/wsi-embed"
+Documentation = "https://amspath.github.io/wsi-embed/"
 
 [tool.hatch.version]
 source = "vcs"

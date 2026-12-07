@@ -226,3 +226,4 @@ __marimo__/
 .upstream/
 tests/.cache/
 features/
+site/
