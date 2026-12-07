@@ -1,5 +1,6 @@
 site_name: wsi-embed
 site_description: Patch whole slide images and embed the patches with pathology foundation models.
+site_url: https://amspath.github.io/wsi-embed/
 repo_url: https://github.com/amspath/wsi-embed
 edit_uri: edit/main/docs/
 theme:
