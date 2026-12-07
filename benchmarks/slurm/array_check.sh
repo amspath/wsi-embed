@@ -25,7 +25,7 @@ job=${job%%;*}
 echo "submitted array $job, waiting for the first slide of task 0"
 rows="$work/features/$encoder/manifest.0.jsonl"
 until [ -s "$rows" ]; do
-    if ! squeue -h -j "$job" 2>/dev/null | grep -q .; then
+    if [ -z "$(squeue -h -j "$job" 2>/dev/null)" ]; then
         echo "array ended before task 0 wrote a slide"
         tail -n 50 "$work"/logs/*.log
         exit 1
@@ -35,7 +35,7 @@ done
 echo "task 0 has $(wc -l < "$rows") slide(s) done, sending SIGTERM"
 scancel --signal=TERM "${job}_0"
 
-while squeue -h -j "$job" 2>/dev/null | grep -q .; do
+while [ -n "$(squeue -h -j "$job" 2>/dev/null)" ]; do
     squeue -h -j "$job" -o "%i %T %r" 2>/dev/null || true
     sleep 15
 done

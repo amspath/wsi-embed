@@ -96,15 +96,20 @@ def run(devices: list[str], slides: list[Path], out: Path, warm: str) -> dict:
     }
 
 
-def check_same(out: Path, cohort: dict[Path, str], ref: dict[str, tuple[np.ndarray, np.ndarray]]) -> None:
-    """Every copy has its source's coords and features from the first run, which `ref` holds after the first call."""
+def mismatches(out: Path, cohort: dict[Path, str], ref: dict[str, tuple[np.ndarray, np.ndarray]]) -> list[str]:
+    """Copies whose coords or features differ from their source's in the first run, which `ref` holds after it."""
+    bad = []
     for path, src in cohort.items():
         x = read_h5(h5_path(out / ENCODER, path.stem))
         coords, feats = ref.setdefault(src, (x.coords, x.features.astype(np.float32)))
-        np.testing.assert_array_equal(x.coords, coords, err_msg=path.name)
+        if not np.array_equal(x.coords, coords):
+            bad.append(f"{out.name}/{path.stem}: coords differ")
+            continue
         f = x.features.astype(np.float32)
         cos = (f * feats).sum(1) / (np.linalg.norm(f, axis=1) * np.linalg.norm(feats, axis=1) + 1e-12)
-        assert cos.min() >= MIN_COSINE, f"{path.name}: min cosine {cos.min():.5f} vs the first run"
+        if cos.min() < MIN_COSINE:
+            bad.append(f"{out.name}/{path.stem}: min cosine {cos.min():.5f}")
+    return bad
 
 
 @pytest.mark.parametrize("label", list(STORAGE))
@@ -119,11 +124,11 @@ def test_scaling(label, real_slide):
     t = time.perf_counter()
     cohort = copies(root / "slides", cached_slides(SLIDES), SETS * counts[-1])
     print(f"\n{label}: {len(cohort)} slides in {root / 'slides'} ready in {time.perf_counter() - t:.0f} s")
-    rows, ref = [], {}
+    rows, ref, bad = [], {}, []
     for n in counts:
         mine = dict(list(cohort.items())[: len(SLIDES) * SETS * n])
         row = run(devices[:n], list(mine), out := root / f"out-{n}gpu", real_slide)
-        check_same(out, mine, ref)
+        bad += mismatches(out, mine, ref)
         shutil.rmtree(out)
         base = (rows or [row])[0]["patches_per_s"]
         row["efficiency"] = round(row["patches_per_s"] / (n * base), 3)
@@ -133,4 +138,5 @@ def test_scaling(label, real_slide):
     info = {"storage": label, "dir": str(root), "encoder": ENCODER, "batch_size": BATCH, "num_workers": WORKERS}
     info |= {"cpus_allowed": len(os.sched_getaffinity(0))}
     info |= {"slides_per_gpu": len(SLIDES) * SETS, "sources": list(SLIDES), "devices": devices}
-    print(save(f"scaling-{label}", info | {"runs": rows}))
+    print(save(f"scaling-{label}", info | {"runs": rows, "mismatches": bad}))
+    assert not bad, bad
