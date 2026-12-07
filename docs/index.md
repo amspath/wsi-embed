@@ -10,14 +10,14 @@ wsi-embed reads a slide, keeps the tissue, cuts it into tiles and runs each tile
 ## Install
 
 ```bash
-pip install "wsi-embed[gpu] @ git+https://github.com/amspath/wsi-embed"
+pip install "wsi-embed[gpu]"
 ```
 
-Python 3.11 or newer. v0.1.0 is not on PyPI yet, so install from git. The `gpu` extra adds cupy, so patching runs on the GPU. Without it, everything runs on the CPU, which is fine for tests and small slides.
+Python 3.11 or newer. The `gpu` extra adds cupy, so patching runs on the GPU. Without it, everything runs on the CPU, which is fine for tests and small slides.
 
 ## Where to go next
 
-- [Quickstart](quickstart.md): embed a slide in a script, and a cohort to disk.
+- [Quickstart](quickstart.md): a cohort to disk, on SLURM or a local GPU, and a slide in a script.
 - [CLI reference](cli.md): every `wsi-embed` command.
 - [Encoders](encoders.md) and [presets](presets.md): which models there are and how they read a slide.
 - [On-disk format](format.md): what `to_disk` writes.
