@@ -115,26 +115,53 @@ def table(rows: Mapping[str, tuple[float, int]]) -> str:
     return "\n".join(lines)
 
 
+Model = Callable[[Tensor], Tensor]
+
+
+def compiled(enc: Encoder, cuda_graphs: bool = False) -> Model:
+    """`enc` under `torch.compile` for one fixed input shape.
+
+    With `cuda_graphs`, each call replays a CUDA graph and returns a copy of its output, since the next replay
+    overwrites it.
+    """
+    fn = torch.compile(enc, dynamic=False, mode="reduce-overhead" if cuda_graphs else None)
+    if not cuda_graphs:
+        return fn
+
+    def replay(x: Tensor) -> Tensor:
+        torch.compiler.cudagraph_mark_step_begin()
+        return fn(x).clone()
+
+    return replay
+
+
 @torch.inference_mode()
-def forward(enc: Encoder, x: Tensor, plan: Plan, timings: Timings | None = None) -> Tensor:
+def forward(enc: Encoder, x: Tensor, plan: Plan, timings: Timings | None = None, model: Model | None = None) -> Tensor:
     """uint8 (B, 3, H, W) tiles -> (B, D) features, preprocessed and run under the precision plan.
 
-    With `timings`, adds to the rows `preprocess` and `model:<encoder>`.
+    `model` runs in place of `enc`, for a compiled `enc`. With `timings`, adds to the rows `preprocess` and
+    `model:<encoder>`.
     """
     timed = timings.gpu if timings else lambda row: nullcontext()
     with autocast(x.device, plan):
         with timed("preprocess"):
             x = model_input(enc, x, plan.weights)
         with timed(f"model:{enc.spec.name}"):
-            return enc(x)
+            return (enc if model is None else model)(x)
 
 
-def warmup(enc: Encoder, batch_size: int, device: torch.device, plan: Plan) -> None:
-    """One forward pass at full batch size, so running out of memory fails before any slide is read."""
+def warmup(
+    enc: Encoder, batch_size: int, device: torch.device, plan: Plan, model: Model | None = None, calls: int = 1
+) -> None:
+    """`calls` forward passes at full batch size, so running out of memory fails before any slide is read.
+
+    A compiled `model` compiles here, and records its CUDA graph from the third call on.
+    """
     t = enc.spec.tile_size
     x = torch.randint(0, 256, (batch_size, 3, t, t), dtype=torch.uint8, device=device)
     try:
-        forward(enc, x, plan)
+        for _ in range(calls):
+            forward(enc, x, plan, model=model)
     except torch.OutOfMemoryError as e:
         raise RuntimeError(
             f"encoder {enc.spec.name!r} ran out of GPU memory at batch_size={batch_size}. "

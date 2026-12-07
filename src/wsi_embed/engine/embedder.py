@@ -32,8 +32,10 @@ from wsi_embed.encoders.spec import Encoder, EncoderSpec
 from wsi_embed.engine.batcher import Batch, Batcher, Reassembler, SlideResult, Slot
 from wsi_embed.engine.runtime import (
     AsyncD2H,
+    Model,
     Plan,
     Timings,
+    compiled,
     forward,
     pick_device,
     precision_plan,
@@ -137,8 +139,10 @@ class Failure:
 class Lane:
     """One encoder in a read pass: its batches, model calls, async copies and per-slide reassembly."""
 
-    def __init__(self, enc: Encoder, batch_size: int, plan: Plan, device: torch.device, timings: Timings) -> None:
-        self.enc, self.plan, self.timings = enc, plan, timings
+    def __init__(
+        self, enc: Encoder, model: Model, batch_size: int, plan: Plan, device: torch.device, timings: Timings
+    ) -> None:
+        self.enc, self.model, self.plan, self.timings = enc, model, plan, timings
         self.batcher, self.reasm, self.d2h = Batcher(batch_size), Reassembler(enc.spec.embed_dim), AsyncD2H(device)
         self.pending: deque[tuple[Callable[[], Tensor], list[Slot]]] = deque()
 
@@ -158,7 +162,8 @@ class Lane:
 
     def _model(self, batches: Iterable[Batch]) -> Iterator[SlideResult]:
         for b in batches:
-            self.pending.append((self.d2h.copy(forward(self.enc, b.images, self.plan, self.timings)), b.slots))
+            y = forward(self.enc, b.images, self.plan, self.timings, self.model)
+            self.pending.append((self.d2h.copy(y), b.slots))
             yield from self._drain(self.d2h.depth - 1)
 
     def _drain(self, keep: int) -> Iterator[SlideResult]:
@@ -174,6 +179,9 @@ class Embedder:
     and groups run in sequence. Only the running group's encoders sit on the device, all warmed up before the first
     read. `batch_size` is an int or a dict by encoder name. `patching` is an optional `PatchingFactory` for every
     encoder, so they all form one group; the default reads at each spec's mpp and tile size.
+
+    `compile` runs each encoder under `torch.compile` at its fixed batch shape, compiled during warmup.
+    `cuda_graphs` also replays each forward pass as a CUDA graph, and implies `compile`.
 
     After a run, `failed` maps each failed slide id to its error, and `timings` maps each row to `(seconds, calls)`:
     `patching` (waiting for patch batches), `preprocess`, `model:<encoder>`, `write`, and with `profile` any stage
@@ -191,6 +199,8 @@ class Embedder:
         keep_meta: bool = False,
         progress: bool = True,
         profile: bool = False,
+        compile: bool = False,
+        cuda_graphs: bool = False,
     ) -> None:
         items = list(encoders) if isinstance(encoders, (list, tuple)) else [encoders]
         loaded = [load_encoder(e) if isinstance(e, str) else e for e in items]
@@ -204,6 +214,9 @@ class Embedder:
         }
         self.precision = precision
         self.plans = {n: precision_plan(e.spec, precision) for n, e in self.encoders.items()}
+        self.compile = compile or cuda_graphs
+        self.models = {n: compiled(e, cuda_graphs) if self.compile else e for n, e in self.encoders.items()}
+        self._warmup_calls = 3 if cuda_graphs else 1
         self.groups = [list(self.encoders)] if patching else group_by_patching(e.spec for e in loaded)
         self.patching, self.keep_meta, self.progress, self.profile = patching, keep_meta, progress, profile
         self.failed: dict[str, str] = {}
@@ -365,7 +378,7 @@ class Embedder:
             for k in names:
                 prepare(self.encoders[k], self.device if j == g else cpu, self.plans[k])
         for k in self.groups[g]:
-            warmup(self.encoders[k], self.batch_size[k], self.device, self.plans[k])
+            warmup(self.encoders[k], self.batch_size[k], self.device, self.plans[k], self.models[k], self._warmup_calls)
         self._on = g
 
     def _run(
@@ -381,7 +394,7 @@ class Embedder:
         info = {"patching": describe_pipeline(pipe), "versions": versions()}
         meta = {k: {"spec": self.encoders[k].spec.to_dict()} | info for k in self.groups[g]}
         lanes = {
-            k: Lane(self.encoders[k], self.batch_size[k], self.plans[k], self.device, self._timings)
+            k: Lane(self.encoders[k], self.models[k], self.batch_size[k], self.plans[k], self.device, self._timings)
             for k in self.groups[g]
         }
         size: dict[str, int] = {}

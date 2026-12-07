@@ -1,0 +1,48 @@
+{
+  "name": "vit-l-target-cuda_graphs",
+  "date": "2026-12-07T08:05:30",
+  "host": {
+    "node": "CZC5307PN8",
+    "cpu": "Intel(R) Xeon(R) w5-2445",
+    "cpus": 20,
+    "gpu": "NVIDIA RTX 4000 Ada Generation",
+    "gpu_memory_gb": 20.0,
+    "cuda": "13.2",
+    "python": "3.14.3"
+  },
+  "versions": {
+    "wsi-embed": "0.0.1.dev38+g20a0fb017.d20261207",
+    "wsi-patching": "0.6.2",
+    "torch": "2.15.0",
+    "timm": "1.0.31"
+  },
+  "results": {
+    "slides": [
+      "/home/p098864/projects/wsi-embed/.claude/worktrees/next-task-set-4b4ab7/tests/.cache/CMU-1.svs",
+      "/home/p098864/projects/wsi-embed/.claude/worktrees/next-task-set-4b4ab7/tests/.cache/CMU-2.svs",
+      "/home/p098864/projects/wsi-embed/.claude/worktrees/next-task-set-4b4ab7/tests/.cache/CMU-3.svs"
+    ],
+    "batch_size": 512,
+    "mode": "cuda_graphs",
+    "target_busy_pct": 90,
+    "patches": 37333,
+    "seconds": 108.26,
+    "patches_per_s": 344.8,
+    "gpu_busy_pct": 83.5,
+    "gpu_busy_samples": 1067,
+    "timings": {
+      "patching": [
+        105.436,
+        862
+      ],
+      "preprocess": [
+        0.658,
+        73
+      ],
+      "model:vit-l-random": [
+        88.265,
+        73
+      ]
+    }
+  }
+}

@@ -1,0 +1,68 @@
+{
+  "name": "preset-resnet50-tv",
+  "date": "2026-12-07T08:09:02",
+  "host": {
+    "node": "CZC5307PN8",
+    "cpu": "Intel(R) Xeon(R) w5-2445",
+    "cpus": 20,
+    "gpu": "NVIDIA RTX 4000 Ada Generation",
+    "gpu_memory_gb": 20.0,
+    "cuda": "13.2",
+    "python": "3.14.3"
+  },
+  "versions": {
+    "wsi-embed": "0.0.1.dev38+g20a0fb017.d20261207",
+    "wsi-patching": "0.6.2",
+    "torch": "2.15.0",
+    "timm": "1.0.31"
+  },
+  "results": {
+    "slides": [
+      "/home/p098864/projects/wsi-embed/.claude/worktrees/next-task-set-4b4ab7/tests/.cache/CMU-1.svs"
+    ],
+    "batch_sizes": {
+      "64": {
+        "patches": 10561,
+        "seconds": 13.926,
+        "patches_per_s": 758.4,
+        "gpu_busy_pct": 97.1,
+        "gpu_busy_samples": 136,
+        "timings": {
+          "patching": [
+            0.203,
+            135
+          ],
+          "preprocess": [
+            2.417,
+            166
+          ],
+          "model:resnet50-tv": [
+            11.335,
+            166
+          ]
+        }
+      },
+      "256": {
+        "patches": 10561,
+        "seconds": 16.855,
+        "patches_per_s": 626.6,
+        "gpu_busy_pct": 84.9,
+        "gpu_busy_samples": 165,
+        "timings": {
+          "patching": [
+            12.579,
+            135
+          ],
+          "preprocess": [
+            2.192,
+            42
+          ],
+          "model:resnet50-tv": [
+            11.902,
+            42
+          ]
+        }
+      }
+    }
+  }
+}
