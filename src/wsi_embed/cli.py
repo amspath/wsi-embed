@@ -6,7 +6,6 @@ import csv
 import glob
 import sys
 import time
-import warnings
 from collections.abc import Sequence
 from pathlib import Path
 from typing import Annotated
@@ -60,8 +59,6 @@ def run_command(default: EmbedConfig):
                 f"HF_HUB_OFFLINE is set and these weights are not cached: {', '.join(missing)}. "
                 f"Run this with network access first: wsi-embed download {' '.join(missing)}"
             )
-        if cfg.compile:
-            warnings.warn("compile is not supported yet and is ignored", stacklevel=2)
         emb = Embedder(
             cfg.encoders,
             batch_size={n: cfg.batch_sizes.get(n, cfg.batch_size) for n in cfg.encoders},
@@ -69,6 +66,8 @@ def run_command(default: EmbedConfig):
             keep_meta=cfg.keep_meta,
             progress=cfg.progress,
             profile=cfg.profile,
+            compile=cfg.compile,
+            cuda_graphs=cfg.cuda_graphs,
         )
         t = time.perf_counter()
         emb.to_disk(

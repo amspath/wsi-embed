@@ -1,0 +1,95 @@
+{
+  "name": "group-vs-separate",
+  "date": "2026-12-07T08:42:27",
+  "host": {
+    "node": "CZC5307PN8",
+    "cpu": "Intel(R) Xeon(R) w5-2445",
+    "cpus": 20,
+    "gpu": "NVIDIA RTX 4000 Ada Generation",
+    "gpu_memory_gb": 20.0,
+    "cuda": "13.2",
+    "python": "3.14.3"
+  },
+  "versions": {
+    "wsi-embed": "0.0.1.dev38+g20a0fb017.d20261207",
+    "wsi-patching": "0.6.2",
+    "torch": "2.15.0",
+    "timm": "1.0.31"
+  },
+  "results": {
+    "encoders": [
+      "virchow2",
+      "virchow2-cls"
+    ],
+    "group": {
+      "patches": 12498,
+      "seconds": 204.069,
+      "patches_per_s": 61.2,
+      "gpu_busy_pct": 99.9,
+      "gpu_busy_samples": 2020,
+      "timings": {
+        "patching": [
+          2.262,
+          189
+        ],
+        "preprocess": [
+          0.586,
+          98
+        ],
+        "model:virchow2": [
+          101.604,
+          49
+        ],
+        "model:virchow2-cls": [
+          101.591,
+          49
+        ]
+      }
+    },
+    "separate": {
+      "virchow2": {
+        "patches": 12498,
+        "seconds": 104.237,
+        "patches_per_s": 119.9,
+        "gpu_busy_pct": 98.0,
+        "gpu_busy_samples": 1030,
+        "timings": {
+          "patching": [
+            67.87,
+            189
+          ],
+          "preprocess": [
+            0.272,
+            49
+          ],
+          "model:virchow2": [
+            101.644,
+            49
+          ]
+        }
+      },
+      "virchow2-cls": {
+        "patches": 12498,
+        "seconds": 104.234,
+        "patches_per_s": 119.9,
+        "gpu_busy_pct": 97.9,
+        "gpu_busy_samples": 1031,
+        "timings": {
+          "patching": [
+            67.889,
+            189
+          ],
+          "preprocess": [
+            0.272,
+            49
+          ],
+          "model:virchow2-cls": [
+            101.537,
+            49
+          ]
+        }
+      }
+    },
+    "speedup": 1.02
+  }
+}

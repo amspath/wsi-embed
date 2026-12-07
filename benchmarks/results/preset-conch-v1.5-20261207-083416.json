@@ -1,0 +1,68 @@
+{
+  "name": "preset-conch-v1.5",
+  "date": "2026-12-07T08:34:16",
+  "host": {
+    "node": "CZC5307PN8",
+    "cpu": "Intel(R) Xeon(R) w5-2445",
+    "cpus": 20,
+    "gpu": "NVIDIA RTX 4000 Ada Generation",
+    "gpu_memory_gb": 20.0,
+    "cuda": "13.2",
+    "python": "3.14.3"
+  },
+  "versions": {
+    "wsi-embed": "0.0.1.dev38+g20a0fb017.d20261207",
+    "wsi-patching": "0.6.2",
+    "torch": "2.15.0",
+    "timm": "1.0.31"
+  },
+  "results": {
+    "slides": [
+      "/home/p098864/projects/wsi-embed/.claude/worktrees/next-task-set-4b4ab7/tests/.cache/CMU-1.svs"
+    ],
+    "batch_sizes": {
+      "64": {
+        "patches": 4052,
+        "seconds": 57.334,
+        "patches_per_s": 70.7,
+        "gpu_busy_pct": 98.1,
+        "gpu_busy_samples": 566,
+        "timings": {
+          "patching": [
+            31.59,
+            82
+          ],
+          "preprocess": [
+            3.418,
+            64
+          ],
+          "model:conch-v1.5": [
+            52.583,
+            64
+          ]
+        }
+      },
+      "256": {
+        "patches": 4052,
+        "seconds": 58.56,
+        "patches_per_s": 69.2,
+        "gpu_busy_pct": 96.8,
+        "gpu_busy_samples": 579,
+        "timings": {
+          "patching": [
+            51.535,
+            82
+          ],
+          "preprocess": [
+            3.511,
+            16
+          ],
+          "model:conch-v1.5": [
+            52.593,
+            16
+          ]
+        }
+      }
+    }
+  }
+}

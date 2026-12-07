@@ -48,7 +48,7 @@ consumer thread (one):
 
 The producers and the model each run on their own CUDA stream, so patching keeps its speed while the model uses the GPU. The handoff is a GPU-side wait on each batch's ready event, so the consumer thread never blocks on patching. The sink and the batcher are one stage in the consumer thread. They are separate modules only so the batching logic can be tested without slides.
 
-Only one thread calls the models, always with the same batch size. That keeps the GPU busy and makes `torch.compile` work.
+Only one thread calls the models, always with the same batch size. That keeps the GPU busy and makes `torch.compile` work. `compile=True` compiles each encoder once, at its batch shape, during warmup. The last batch is padded, so nothing recompiles. `cuda_graphs=True` also records the forward pass as a CUDA graph and copies each output, since the next replay overwrites it.
 
 ## Adding an encoder
 

@@ -30,3 +30,5 @@
 - `register_encoder(..., hub_files=)` limits `download` to the files a preset needs.
 - `Embedder` takes several encoders and groups them by patching. Each group reads a slide once, and `to_disk` resumes per `(slide, encoder)`. `run.yaml` gains `groups`. `to_disk` now returns the output dir, not the encoder dir. `wsi-embed run` embeds all encoders in one run.
 - `Embedder.timings` with `patching`, `preprocess`, `model:<encoder>` and `write` rows. `profile=True` adds a row per wsi-patching stage (`PatchExtractor`, `OtsuFilter`, ...) and prints them as a table at the end of a run. Needs `wsi-patching>=0.6.2`.
+- `Embedder(compile=True)` and `wsi-embed run --compile` run each encoder under `torch.compile` at its fixed batch shape, compiled during warmup. `cuda_graphs=True` (`--cuda-graphs`) also replays each forward pass as a CUDA graph.
+- Throughput benchmarks in `tests/benchmarks/` with results in `benchmarks/results/`: patches/s per preset and batch size, a multi-encoder group vs separate runs, and GPU busy % for a ViT-L at batch 512.

@@ -28,6 +28,8 @@ class EmbedConfig:
     """Per-encoder batch size, overrides `batch_size`."""
     precision: Precision = "auto"
     compile: bool = False
+    cuda_graphs: bool = False
+    """Replay each forward pass as a CUDA graph. Implies `compile`."""
     dtype: Literal["float16", "float32"] = "float16"
     compression: Literal["none", "lzf"] = "none"
     keep_meta: bool = False
