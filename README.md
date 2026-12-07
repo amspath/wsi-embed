@@ -37,17 +37,32 @@ wsi-embed download uni2-h virchow2
 
 ## Quickstart
 
-Embed a cohort to disk with two encoders. Put the `to_disk` call in a script, `embed.py`:
+Embed a cohort to disk with two encoders and your own patching. Put the `to_disk` call in a script, `embed.py`:
 
 ```python
 from glob import glob
 
+from wsi_patching import LowContrastBackgroundFilter, OtsuFilter, PatchExtractor, WSIGrid
+
 from wsi_embed import Embedder
 
 slides = sorted(glob("/data/cohort/*.svs"))
-emb = Embedder(["uni2-h", "virchow2"])
+
+
+def patching(paths):
+    return (
+        WSIGrid(paths, resolution=0.5, unit="mpp", use_gpu=True)
+        .then(PatchExtractor(tile_size=224, stride=224))
+        .then(LowContrastBackgroundFilter())
+        .then(OtsuFilter())
+    )
+
+
+emb = Embedder(["virchow2", "h-optimus-1"], patching=patching)
 emb.to_disk(slides, "/scratch/features", num_workers=8)
 ```
+
+`patching` takes any [wsi-patching](https://github.com/amspath/wsi-patching-pipeline) pipeline, for example with ROIs or another tissue filter. See [Custom patching](https://amspath.github.io/wsi-embed/extending/#custom-patching). Leave it out and each encoder uses its preset's own patching.
 
 On a SLURM cluster, submit it over 6 GPUs:
 
@@ -84,7 +99,7 @@ To train on the features on disk:
 ```python
 from wsi_embed import FeatureDataset
 
-ds = FeatureDataset("/scratch/features/uni2-h", labels=label_map)  # (features, coords, wsi_id, label) per slide
+ds = FeatureDataset("/scratch/features/virchow2", labels=label_map)  # (features, coords, wsi_id, label) per slide
 ```
 
 Runnable versions of these are in [examples/](https://github.com/amspath/wsi-embed/tree/main/examples). They run on the CPU with a tiny random model and synthetic slides, so they need no GPU and no download.

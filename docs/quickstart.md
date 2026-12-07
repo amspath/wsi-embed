@@ -7,12 +7,27 @@ Put the `to_disk` call in a script, `embed.py`:
 ```python
 from glob import glob
 
+from wsi_patching import LowContrastBackgroundFilter, OtsuFilter, PatchExtractor, WSIGrid
+
 from wsi_embed import Embedder
 
 slides = sorted(glob("/data/cohort/*.svs"))
-emb = Embedder(["uni2-h", "virchow2"])
+
+
+def patching(paths):
+    return (
+        WSIGrid(paths, resolution=0.5, unit="mpp", use_gpu=True)
+        .then(PatchExtractor(tile_size=224, stride=224))
+        .then(LowContrastBackgroundFilter())
+        .then(OtsuFilter())
+    )
+
+
+emb = Embedder(["virchow2", "h-optimus-1"], patching=patching)
 emb.to_disk(slides, "/scratch/features", num_workers=8)
 ```
+
+`patching` takes any [wsi-patching](https://github.com/amspath/wsi-patching-pipeline) pipeline, for example with ROIs or another tissue filter. See [Custom patching](extending.md#custom-patching). Leave it out and each encoder uses its preset's own patching.
 
 This writes one HDF5 file per slide and encoder, under `/scratch/features/<encoder>/h5/`.
 
@@ -33,7 +48,7 @@ python embed.py
 Rerun the same command after a crash and it embeds only what is missing. `wsi-embed status /scratch/features` shows the progress. Without a script, `wsi-embed run` does the same from the command line:
 
 ```bash
-wsi-embed run --slides "/data/cohort/*.svs" --encoders uni2-h virchow2 --out /scratch/features
+wsi-embed run --slides "/data/cohort/*.svs" --encoders virchow2 h-optimus-1 --out /scratch/features
 ```
 
 See the [CLI reference](cli.md), the [format](format.md) and [Resume and SLURM](resume.md).
@@ -83,7 +98,7 @@ print(emb.failed)  # wsi_id -> error, for slides that failed
 from torch.utils.data import DataLoader
 from wsi_embed import FeatureDataset
 
-ds = FeatureDataset("/scratch/features/uni2-h", labels=label_map)
+ds = FeatureDataset("/scratch/features/virchow2", labels=label_map)
 for features, coords, wsi_id, label in DataLoader(ds, batch_size=1, shuffle=True):
     ...
 ```

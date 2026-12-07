@@ -53,10 +53,9 @@ Exit codes: 0 when done, even with failed slides. 75 after SIGTERM or SIGINT, so
 ## `submit`
 
 ```bash
-wsi-embed submit embed.py --gpus 8 --time 08:00:00 --partition gpu [-- script args]
-wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:8
-wsi-embed submit embed.yaml --gpus 4
-wsi-embed submit embed.py --gpus 8 --dry-run
+wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:6 --time 08:00:00 [-- script args]
+wsi-embed submit embed.yaml --cluster helios --gpus 2g.24gb:6
+wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:6 --dry-run
 ```
 
 Runs a Python script, or a run config, on SLURM as a job array with one GPU and one shard per task. Tasks that hit the time limit are requeued and resume. `--dry-run` prints the sbatch script. `--gpus` takes a count or `type:count`. `--cluster helios` fills in the partition and the CPUs and memory of each Helios GPU type. The flags and cluster configs are in [Resume and SLURM](resume.md#slurm).
