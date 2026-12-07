@@ -20,9 +20,9 @@ import yaml
 class Slurm:
     gpus: int | str = 1
     """`[type:]count`, for example `4` or `2g.24gb:4`: an array of `count` tasks, each with one GPU of that type and
-    every `count`-th slide. Without a type, the cluster config's `gpu_type`, else any GPU."""
-    time: str = "04:00:00"
-    """Time limit per task. A task that hits it writes what it has and is requeued."""
+    every `count`-th slide. A type is required when the cluster config has `types`."""
+    time: str | None = None
+    """Time limit per task, like `12:00:00`. Default: the partition's. A task that hits it is requeued and resumes."""
     partition: str | None = None
     account: str | None = None
     gres: str | None = None
@@ -37,8 +37,6 @@ class Slurm:
     """Where the sbatch script and one log per task go."""
     sbatch: tuple[str, ...] = ()
     """Extra sbatch options, for example `qos=high constraint=a100`."""
-    gpu_type: Annotated[str | None, tyro.conf.Suppress] = None
-    """GPU type when `gpus` has none. Set in a cluster config."""
     types: Annotated[dict[str, dict[str, Any]], tyro.conf.Suppress] = field(default_factory=dict)
     """GPU type -> `{cpus, mem}` it comes with. Set in a cluster config. When set, the GPU type must be one of them."""
 
@@ -47,10 +45,12 @@ class Slurm:
         kind, _, count = str(self.gpus).rpartition(":")
         if not count.isdigit() or int(count) < 1:
             raise ValueError(f"gpus must be [type:]count with count >= 1, like 4 or 2g.24gb:4, got {self.gpus!r}")
-        kind = kind or self.gpu_type
-        if kind and self.types and kind not in self.types:
-            raise ValueError(f"unknown gpu type {kind!r}, the cluster config has {', '.join(self.types)}")
-        return kind, int(count)
+        if self.types and kind not in self.types:
+            what = (
+                f"unknown gpu type {kind!r}" if kind else f"--gpus needs a type, like {next(iter(self.types))}:{count}"
+            )
+            raise ValueError(f"{what}. The cluster config has {', '.join(self.types)}")
+        return kind or None, int(count)
 
     def resources(self) -> dict[str, Any]:
         """`array`, `gres`, `cpus-per-task` and `mem` of the job."""

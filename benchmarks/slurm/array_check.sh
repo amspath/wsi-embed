@@ -3,6 +3,7 @@
 # and resume, then status and verify on the merged output. Login node, from the repo root, after prepare.sh:
 #   bash benchmarks/slurm/array_check.sh /shared/scratch/$USER/wsi-embed-check
 # Pass partition or account with SBATCH_PARTITION / SBATCH_ACCOUNT. ENCODER defaults to vit-tiny-random.
+# On Helios: WSI_EMBED_CLUSTER=helios GPUS=2g.24gb:2 bash benchmarks/slurm/array_check.sh <dir>
 set -euo pipefail
 work=${1:?usage: array_check.sh <dir on shared storage>}/array-check
 encoder=${ENCODER:-vit-tiny-random}
@@ -18,7 +19,7 @@ progress: false
 EOF
 source .venv/bin/activate
 
-job=$(wsi-embed submit "$work/embed.yaml" --gpus 2 --log-dir "$work/logs" | sed -E 's/^submitted array job ([0-9]+).*/\1/')
+job=$(wsi-embed submit "$work/embed.yaml" --gpus "${GPUS:-2}" --log-dir "$work/logs" | sed -E 's/^submitted array job ([0-9]+).*/\1/')
 echo "submitted array $job, waiting for the first slide of task 0"
 rows="$work/features/$encoder/manifest.0.jsonl"
 until [ -s "$rows" ]; do

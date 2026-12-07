@@ -58,8 +58,8 @@ When a task nears its time limit, SLURM sends it SIGTERM. It writes the slides i
 
 | Flag | Default | Meaning |
 |---|---|---|
-| `--gpus` | 1 | `[type:]count`, like `4` or `2g.24gb:4`: `count` array tasks, each with one GPU of that type and its own shard. Without a type, the cluster config's default type, else any GPU. |
-| `--time` | `04:00:00` | Time limit per task. |
+| `--gpus` | 1 | `[type:]count`, like `4` or `2g.24gb:4`: `count` array tasks, each with one GPU of that type and its own shard. With a cluster config that has `types`, the type is required. Without one, `4` asks for any GPU. |
+| `--time` | the partition's | Time limit per task, like `12:00:00`. |
 | `--partition`, `--account` | | Passed to sbatch. |
 | `--gres` | `gpu:<type>:1` | GRES per task, overrides the type in `--gpus`. |
 | `--cpus` | from the cluster config, else 8 | CPUs per task. Patching uses them. |
@@ -72,12 +72,11 @@ When a task nears its time limit, SLURM sends it SIGTERM. It writes the slides i
 
 ### Cluster configs
 
-A cluster config holds a cluster's partition, time limit, GPU types and the CPUs and memory each type comes with, so `submit` needs only `--gpus`. wsi-embed ships one for Helios:
+A cluster config holds a cluster's partition and the CPUs and memory each GPU type comes with, so `submit` needs only `--gpus type:count`. wsi-embed ships one for Helios:
 
 ```bash
-wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:8   # 8 MIG slices, 8 CPUs and 52G each
-wsi-embed submit embed.py --cluster helios --gpus h100:4      # 4 full H100s, 32 CPUs and 188G each
-wsi-embed submit embed.py --cluster helios --gpus 8           # no type: the default, 2g.24gb
+wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:8                  # 8 MIG slices, 8 CPUs and 52G each
+wsi-embed submit embed.py --cluster helios --gpus h100:4 --time 24:00:00    # 4 full H100s, 32 CPUs and 188G each
 ```
 
 To skip `--cluster`, set it once in your shell profile: `export WSI_EMBED_CLUSTER=helios`.
@@ -85,18 +84,16 @@ To skip `--cluster`, set it once in your shell profile: `export WSI_EMBED_CLUSTE
 | Helios GPU type | CPUs | Memory |
 |---|---|---|
 | `1g.12gb` | 4 | 26G |
-| `2g.24gb` (default) | 8 | 52G |
+| `2g.24gb` | 8 | 52G |
 | `4g.47gb` | 18 | 100G |
 | `h100` | 32 | 188G |
 
-Helios bills a GPU type's CPUs and memory whether you use them or not, so the config asks for all of them. A GPU type the config does not list fails before anything is submitted. A small slice like `1g.12gb` may not fit large models at batch 256: lower `batch_size` in your script if warmup runs out of memory.
+Helios bills a GPU type's CPUs and memory whether you use them or not, so the config asks for all of them. A missing type, or one the config does not list, fails before anything is submitted. Without `--time`, the partition's time limit applies. A small slice like `1g.12gb` may not fit large models at batch 256: lower `batch_size` in your script if warmup runs out of memory.
 
-For another cluster, write a YAML file with any of the flags above, plus `gpu_type`, the type used when `--gpus` has none, and `types`. This is the Helios one, [`src/wsi_embed/clusters/helios.yaml`](https://github.com/amspath/wsi-embed/blob/main/src/wsi_embed/clusters/helios.yaml):
+For another cluster, write a YAML file with any of the flags above, plus `types`. This is the Helios one, [`src/wsi_embed/clusters/helios.yaml`](https://github.com/amspath/wsi-embed/blob/main/src/wsi_embed/clusters/helios.yaml):
 
 ```yaml
 partition: gpu
-gpu_type: 2g.24gb
-time: "12:00:00"
 types:
   1g.12gb: {cpus: 4, mem: 26G}
   2g.24gb: {cpus: 8, mem: 52G}

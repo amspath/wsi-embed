@@ -1,8 +1,6 @@
 # Helios: 3 nodes with 4 H100s each, most split into MIG slices. Each GPU type comes with a fixed share of CPUs
 # and memory: less does not lower the bill, more raises it. Used by `wsi-embed submit --cluster helios`.
 partition: gpu
-gpu_type: 2g.24gb
-time: "12:00:00"
 types:
   1g.12gb: {cpus: 4, mem: 26G}
   2g.24gb: {cpus: 8, mem: 52G}
