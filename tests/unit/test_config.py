@@ -114,12 +114,29 @@ def test_hash_stable_in_subprocess():
     assert out.strip() == GOLDEN
 
 
+ENV_SHARD = ("RANK", "WORLD_SIZE", "SLURM_PROCID", "SLURM_NTASKS", "SLURM_ARRAY_TASK_ID", "SLURM_ARRAY_TASK_COUNT")
+
+
 @pytest.mark.parametrize(
     "shard, env, want",
-    [(None, {}, (0, 1)), ("2/4", {}, (2, 4)), ((1, 3), {}, (1, 3)), (None, {"RANK": "3", "WORLD_SIZE": "8"}, (3, 8))],
+    [
+        (None, {}, (0, 1)),
+        ("2/4", {}, (2, 4)),
+        ((1, 3), {}, (1, 3)),
+        (None, {"RANK": "3", "WORLD_SIZE": "8"}, (3, 8)),
+        (None, {"SLURM_ARRAY_TASK_ID": "2", "SLURM_ARRAY_TASK_COUNT": "4"}, (2, 4)),
+        (None, {"SLURM_ARRAY_TASK_ID": "2", "SLURM_ARRAY_TASK_MAX": "3"}, (2, 4)),
+        (None, {"SLURM_PROCID": "1", "SLURM_NTASKS": "4"}, (1, 4)),
+        (
+            None,
+            {"SLURM_ARRAY_TASK_ID": "2", "SLURM_ARRAY_TASK_COUNT": "3", "SLURM_PROCID": "1", "SLURM_NTASKS": "2"},
+            (5, 6),
+        ),
+        (None, {"RANK": "1", "WORLD_SIZE": "2", "SLURM_ARRAY_TASK_ID": "3", "SLURM_ARRAY_TASK_COUNT": "4"}, (1, 2)),
+    ],
 )
 def test_parse_shard(shard, env, want, monkeypatch):
-    for k in ("RANK", "WORLD_SIZE"):
+    for k in ENV_SHARD:
         monkeypatch.delenv(k, raising=False)
     for k, v in env.items():
         monkeypatch.setenv(k, v)

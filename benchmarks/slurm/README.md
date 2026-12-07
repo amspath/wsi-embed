@@ -31,7 +31,7 @@ It installs the env, downloads two OpenSlide test slides (about 180 MB) to `test
 bash benchmarks/slurm/array_check.sh /shared/scratch/$USER/wsi-embed-check 2>&1 | tee array_check.log
 ```
 
-It submits `examples/slurm_array.sh` as a 2-task array on 12 slides, sends task 0 SIGTERM after its first slide, and waits for the requeue and resume. Then it prints `sacct`, both task logs, `status` and `verify`. It polls `squeue` in the foreground.
+It submits `embed.yaml` with `wsi-embed submit` as a 2-task array on 12 slides, sends task 0 SIGTERM after its first slide, and waits for the requeue and resume. Then it prints `sacct`, both task logs, `status` and `verify`. It polls `squeue` in the foreground.
 
 Good result: task 0's log shows `restart 0`, `got SIGTERM`, then `restart 1`. `status` shows 12 done, and `verify` prints `ok`.
 

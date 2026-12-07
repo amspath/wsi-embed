@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import sys
 import time
 import warnings
 from collections import defaultdict, deque
@@ -17,6 +18,7 @@ from typing import Any, Literal, TypeVar, cast
 import numpy as np
 import torch
 import yaml
+from huggingface_hub import is_offline_mode
 from torch import Tensor
 from tqdm.auto import tqdm
 from wsi_patching import LowContrastBackgroundFilter, OtsuFilter, PatchExtractor, PenArtifactFilter, WSIGrid
@@ -28,7 +30,7 @@ from wsi_patching.utils.meta_typing import PipelineContext
 
 from wsi_embed.config import Precision, config_hash, describe_pipeline, parse_shard
 from wsi_embed.encoders.preprocess import as_nchw
-from wsi_embed.encoders.registry import load_encoder
+from wsi_embed.encoders.registry import load_encoder, missing_weights
 from wsi_embed.encoders.spec import Encoder, EncoderSpec
 from wsi_embed.engine.batcher import Batch, Batcher, Reassembler, SlideResult, Slot
 from wsi_embed.engine.runtime import (
@@ -206,6 +208,11 @@ class Embedder:
         verbosity_level: LogLevel = "WARNING",
     ) -> None:
         items = list(encoders) if isinstance(encoders, (list, tuple)) else [encoders]
+        if is_offline_mode() and (missing := missing_weights([e for e in items if isinstance(e, str)])):
+            raise ValueError(
+                f"HF_HUB_OFFLINE is set and these weights are not cached: {', '.join(missing)}. "
+                f"Run this with network access first: wsi-embed download {' '.join(missing)}"
+            )
         loaded = [load_encoder(e) if isinstance(e, str) else e for e in items]
         self.encoders: dict[str, Encoder] = {e.spec.name: e for e in loaded}
         if len(self.encoders) < len(loaded):
@@ -285,11 +292,12 @@ class Embedder:
         """Embed the `(slide, encoder)` pairs still missing into `out_dir/<encoder>/`, resumable. Returns `out_dir`.
 
         `slides` is a list of paths, each named by its file stem, or a mapping of `wsi_id` to path. Each group reads
-        a slide once and runs only the encoders still missing it. `shard` is `(i, n)`, `"i/n"`, or None for RANK and
-        WORLD_SIZE from the environment. This process takes `sorted(wsi_ids)[i::n]` and writes `manifest.<i>.jsonl`.
-        Failed slides are skipped unless `retry_failed`. On SIGTERM or SIGINT it reads no new slides, writes those
-        already embedded and raises `SystemExit(EXIT_REQUEUE)`. Failures after the signal are not recorded, so they
-        rerun. A manifest row's `seconds` is the wall time since the previous slide of that encoder finished.
+        a slide once and runs only the encoders still missing it. `shard` is `(i, n)`, `"i/n"`, or None to read
+        it from the environment: RANK and WORLD_SIZE, or the SLURM array and `srun` task. This process takes
+        `sorted(wsi_ids)[i::n]` and writes `manifest.<i>.jsonl`. Failed slides are skipped unless `retry_failed`.
+        On SIGTERM or SIGINT it reads no new slides, writes those already embedded and raises
+        `SystemExit(EXIT_REQUEUE)`. Failures after the signal are not recorded, so they rerun. A manifest row's
+        `seconds` is the wall time since the previous slide of that encoder finished.
         """
         if isinstance(slides, Mapping):
             by_id = {w: str(p) for w, p in slides.items()}
@@ -299,6 +307,8 @@ class Embedder:
         slides, by_stem = list(by_id.values()), {Path(p).stem: w for w, p in by_id.items()}
         i, n = parse_shard(shard)
         mine = sorted(by_id)[i::n]
+        if n > 1 and self.progress:
+            print(f"wsi-embed: shard {i}/{n}, {len(mine)} of {len(by_id)} slides", file=sys.stderr)
         out = Path(out_dir)
         patching: dict[str, list[dict[str, Any]]] = {}
         for names in self.groups:

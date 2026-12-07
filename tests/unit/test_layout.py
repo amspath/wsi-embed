@@ -22,6 +22,7 @@ MODULES = [
     "io.dataset",
     "config",
     "cli",
+    "slurm",
 ]
 
 

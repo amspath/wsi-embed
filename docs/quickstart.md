@@ -50,6 +50,12 @@ This writes one HDF5 file per slide and encoder, under `features/<encoder>/h5/`.
 wsi-embed run --slides "data/*.svs" --encoders uni2-h virchow2 --out features/
 ```
 
+To run a script like this on many GPUs of a SLURM cluster, one shard per GPU:
+
+```bash
+wsi-embed submit embed.py --gpus 8 --time 08:00:00
+```
+
 See the [CLI reference](cli.md), the [format](format.md) and [Resume and SLURM](resume.md).
 
 ## Train on the features
