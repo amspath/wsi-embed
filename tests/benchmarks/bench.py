@@ -8,14 +8,17 @@ import platform
 import threading
 import time
 import urllib.request
+from dataclasses import replace
 from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import pytest
+import timm
 import torch
 
-from wsi_embed import Embedder
+from wsi_embed import Embedder, wrap
+from wsi_embed.encoders.presets.test_models import VIT_TINY_RANDOM
 from wsi_embed.encoders.registry import missing_weights
 from wsi_embed.engine.embedder import versions
 
@@ -23,6 +26,16 @@ CACHE = Path(__file__).parents[1] / ".cache"
 RESULTS = Path(__file__).parents[2] / "benchmarks" / "results"
 OPENSLIDE = "https://openslide.cs.cmu.edu/download/openslide-testdata/Aperio/"
 BIG_SLIDES = ("CMU-1.svs", "CMU-2.svs", "CMU-3.svs")
+VIT_L = replace(
+    VIT_TINY_RANDOM, name="vit-l-random", embed_dim=1024, tile_size=224, input_size=224, autocast_dtype=torch.float16
+)
+
+
+def vit_l():
+    """A ViT-L/16 at 224 with seeded random weights: real ViT-L compute without a weight download."""
+    with torch.random.fork_rng():
+        torch.manual_seed(0)
+        return wrap(timm.create_model("vit_large_patch16_224", pretrained=False, num_classes=0), VIT_L)
 
 
 def cached_slides(names: tuple[str, ...] = BIG_SLIDES) -> list[str]:
@@ -52,6 +65,7 @@ class GpuBusy:
         pynvml.nvmlInit()
         uuid = f"GPU-{torch.cuda.get_device_properties(torch.cuda.current_device()).uuid}"
         self._read = lambda h=pynvml.nvmlDeviceGetHandleByUUID(uuid): pynvml.nvmlDeviceGetUtilizationRates(h).gpu
+        self._read()
         self.period, self.samples, self._stop = 1 / hz, list[int](), threading.Event()
         self._thread = threading.Thread(target=self._loop, daemon=True)
 

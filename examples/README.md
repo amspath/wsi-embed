@@ -9,6 +9,7 @@ Each script runs on its own. By default it uses `vit-tiny-random` (random weight
 | [custom_encoder.py](custom_encoder.py) | Your own `nn.Module` as an encoder with `wrap()` and `register_encoder`. |
 | [custom_patching_rois.py](custom_patching_rois.py) | A custom wsi-patching pipeline that keeps only patches in a rectangle ROI. |
 | [train_on_features.py](train_on_features.py) | A training loop over `FeatureDataset`. |
+| [slurm_array.sh](slurm_array.sh) | A SLURM job array, one GPU and shard per task, requeued on SIGTERM. |
 
 ```bash
 cd examples

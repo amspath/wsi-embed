@@ -1,14 +1,10 @@
 """Throughput per preset and batch size, a multi-encoder group vs separate runs, and the ViT-L GPU busy target."""
 
-from dataclasses import replace
-
 import pytest
-import timm
 import torch
-from bench import cached_slides, need, save, timed
+from bench import cached_slides, need, save, timed, vit_l
 
-from wsi_embed import Embedder, wrap
-from wsi_embed.encoders.presets.test_models import VIT_TINY_RANDOM
+from wsi_embed import Embedder
 
 pytestmark = [pytest.mark.benchmark, pytest.mark.gpu]
 
@@ -16,9 +12,6 @@ PRESETS = [
     *((p, "auto") for p in ["resnet50-tv", "uni2-h", "virchow2", "h-optimus-1", "conch-v1.5", "pathryoshka-b"]),
     ("uni2-h", "fp16"),
 ]
-VIT_L = replace(
-    VIT_TINY_RANDOM, name="vit-l-random", embed_dim=1024, tile_size=224, input_size=224, autocast_dtype=torch.float16
-)
 TARGET_BUSY_PCT = 90
 
 
@@ -58,10 +51,7 @@ def test_group_vs_separate(slides, real_slide):
 
 @pytest.mark.parametrize("kw", [{}, {"cuda_graphs": True}], ids=["eager", "cuda-graphs"])
 def test_vit_l_gpu_busy(slides, real_slide, kw):
-    with torch.random.fork_rng():
-        torch.manual_seed(0)
-        enc = wrap(timm.create_model("vit_large_patch16_224", pretrained=False, num_classes=0), VIT_L)
-    r = timed(Embedder(enc, batch_size=512, progress=False, **kw), slides, real_slide)
+    r = timed(Embedder(vit_l(), batch_size=512, progress=False, **kw), slides, real_slide)
     mode = next(iter(kw), "eager")
     save(
         f"vit-l-target-{mode}",
