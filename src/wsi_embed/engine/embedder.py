@@ -402,11 +402,10 @@ class Embedder:
                     cols.pop(w, None)
 
         stream = torch.cuda.current_stream(self.device) if self.device.type == "cuda" else None
+        sealed = pipe.to(Sink(stream))
         items = cast(
             Generator,
-            pipe.to(Sink(stream)).stream(
-                num_workers=num_workers, profile=self.profile, gracefully_handle_producer_errors=True
-            ),
+            sealed.stream(num_workers=num_workers, profile=self.profile, gracefully_handle_producer_errors=True),
         )
         while True:
             with self._timings.host("patching"):
@@ -439,7 +438,7 @@ class Embedder:
                     held.popleft()
         for k, lane in lanes.items():
             yield from done(k, lane.flush())
-        for stage, s in pipe.get_profile()["by_stage"].items():
+        for stage, s in sealed.get_profile()["by_stage"].items():
             self._timings.add(stage, s["wall_time_sec"], s["yields"])
 
     def _images(self, batch: CollatedPatchBatch, held: deque) -> Tensor:
