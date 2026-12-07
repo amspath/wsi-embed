@@ -6,6 +6,7 @@ from pathlib import Path
 
 import pytest
 from wsi_patching import AttachROIs, NumpyStreamWriter, PatchExtractor, RectROIfromXMLProvider, WSIGrid
+from wsi_patching.utils.wsi_thumbnail_visualization import visualize_audit
 
 from wsi_embed import Embedder
 
@@ -71,3 +72,10 @@ def test_matching_factory_does_not_warn(tissue_slide, mean_rgb):
 def test_sealed_pipeline_raises(tissue_slide, mean_rgb):
     with pytest.raises(ValueError, match="without a writer"):
         embedder(mean_rgb, lambda s: factory()(s).to(NumpyStreamWriter())).pipeline([tissue_slide])
+
+
+def test_visualize_audit_on_embedder_pipeline(tissue_slide, mean_rgb, tmp_path):
+    pipe = embedder(mean_rgb, factory()).pipeline([tissue_slide])
+    pipe.dry_run(num_workers=1)
+    visualize_audit(pipe, tissue_slide, save_path=tmp_path / "audit.html")
+    assert (tmp_path / "audit.html").stat().st_size

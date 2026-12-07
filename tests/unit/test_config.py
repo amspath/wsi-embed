@@ -39,6 +39,7 @@ def test_yaml_round_trip():
         num_workers=8,
         progress=False,
         profile=True,
+        verbosity_level="INFO",
     )
     assert EmbedConfig.from_yaml(cfg.to_yaml()) == cfg
     assert EmbedConfig.from_yaml(EmbedConfig().to_yaml()) == EmbedConfig()

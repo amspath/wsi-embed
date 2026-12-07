@@ -23,6 +23,7 @@ from wsi_patching import LowContrastBackgroundFilter, OtsuFilter, PatchExtractor
 from wsi_patching.core.pipeline import Pipeline
 from wsi_patching.core.types.types import CollatedPatchBatch
 from wsi_patching.core.types.util_types import MetaColStorage
+from wsi_patching.utils.logging_config import LogLevel
 from wsi_patching.utils.meta_typing import PipelineContext
 
 from wsi_embed.config import Precision, config_hash, describe_pipeline, parse_shard
@@ -186,6 +187,7 @@ class Embedder:
     After a run, `failed` maps each failed slide id to its error, and `timings` maps each row to `(seconds, calls)`:
     `patching` (waiting for patch batches), `preprocess`, `model:<encoder>`, `write`, and with `profile` any stage
     rows the wsi-patching profiler reports. With `profile`, the table is printed at the end of each run.
+    `verbosity_level` is the wsi-patching log level.
     """
 
     def __init__(
@@ -201,6 +203,7 @@ class Embedder:
         profile: bool = False,
         compile: bool = False,
         cuda_graphs: bool = False,
+        verbosity_level: LogLevel = "WARNING",
     ) -> None:
         items = list(encoders) if isinstance(encoders, (list, tuple)) else [encoders]
         loaded = [load_encoder(e) if isinstance(e, str) else e for e in items]
@@ -219,6 +222,7 @@ class Embedder:
         self._warmup_calls = 3 if cuda_graphs else 1
         self.groups = [list(self.encoders)] if patching else group_by_patching(e.spec for e in loaded)
         self.patching, self.keep_meta, self.progress, self.profile = patching, keep_meta, progress, profile
+        self.verbosity_level = verbosity_level
         self.failed: dict[str, str] = {}
         self.timings: dict[str, tuple[float, int]] = {}
         self._timings = Timings(self.device)
@@ -420,7 +424,12 @@ class Embedder:
         sealed = pipe.to(Sink(stream))
         items = cast(
             Generator,
-            sealed.stream(num_workers=num_workers, profile=self.profile, gracefully_handle_producer_errors=True),
+            sealed.stream(
+                num_workers=num_workers,
+                profile=self.profile,
+                verbosity_level=self.verbosity_level,
+                gracefully_handle_producer_errors=True,
+            ),
         )
         while True:
             with self._timings.host("patching"):

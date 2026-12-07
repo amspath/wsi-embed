@@ -109,7 +109,7 @@ G2 is cleared: wsi-patching v0.5.6 contains M0.4 to M0.6, and v0.6.0 adds produc
 | M4.4 | Multi-GPU scaling and SLURM example | M2.6, M4.3 | done (2 MIG slices, local disk) |
 | M4.5 | Docs site | M3.8 | done |
 | M4.6 | Examples | M3.8 | done |
-| M4.7 | Plan traceability audit | all above | todo |
+| M4.7 | Plan traceability audit | all above | done |
 | M4.8 | Release v0.1.0 | M4.7 | todo |
 
 ---

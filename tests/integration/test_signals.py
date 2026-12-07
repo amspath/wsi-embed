@@ -47,6 +47,7 @@ def test_rerun_after_sigkill_matches_uninterrupted_run(cohort, tmp_path):
     p.wait()
     assert len(read_manifest(killed / ENC)) < len(cohort)
     assert spawn(killed, cohort).wait() == 0
+    assert not list(killed.rglob("*.tmp*"))
     assert set(read_manifest(killed / ENC)) == set(read_manifest(clean / ENC))
     for w in read_manifest(clean / ENC):
         with h5py.File(h5_path(clean / ENC, w)) as a, h5py.File(h5_path(killed / ENC, w)) as b:

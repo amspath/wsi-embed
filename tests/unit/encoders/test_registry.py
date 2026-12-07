@@ -3,6 +3,7 @@
 from dataclasses import replace
 
 import pytest
+import timm
 import torch
 from torch import nn
 
@@ -52,6 +53,15 @@ def test_entry_point_registers_and_loads(monkeypatch):
 def test_hf_hub_needs_spec():
     with pytest.raises(ValueError, match="needs spec="):
         load_encoder("hf-hub:org/model")
+
+
+def test_hf_hub_loads_timm_model_with_spec(monkeypatch):
+    calls = []
+    monkeypatch.setattr(timm, "create_model", lambda name, **kw: calls.append((name, kw)) or nn.Identity())
+    spec = replace(VIT_TINY_RANDOM, name="hub-enc")
+    enc = load_encoder("hf-hub:org/model", spec=spec, img_size=64)
+    assert enc.spec == spec
+    assert calls == [("hf-hub:org/model", {"pretrained": True, "num_classes": 0, "img_size": 64})]
 
 
 def test_vit_tiny_random_is_test_only():

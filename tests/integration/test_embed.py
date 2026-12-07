@@ -10,6 +10,7 @@ import torch
 import torch.nn.functional as F
 from oracle import OracleResult, oracle
 from wsi_patching import PatchExtractor, WSIGrid
+from wsi_patching.core.pipeline import Pipeline
 
 from wsi_embed import Embedder, load_encoder
 
@@ -49,6 +50,7 @@ def test_embed_cohort_matches_oracle(cohort, ordered):
         assert [se.wsi_id for se in out] == [Path(s).stem for s in cohort]
     for s in cohort:
         assert_matches_oracle(by_id[Path(s).stem], s)
+        assert "columns" not in by_id[Path(s).stem].meta
 
 
 def test_corrupt_slide_fails(tissue_slide, corrupt_slide):
@@ -95,3 +97,23 @@ def test_gpu_matches_oracle(cohort):
         r = ref(next(s for s in cohort if Path(s).stem == se.wsi_id))
         np.testing.assert_array_equal(se.coords, r.coords)
         assert F.cosine_similarity(se.features, r.features).min() >= 0.9999
+
+
+def test_verbosity_level_reaches_wsi_patching(tissue_slide, monkeypatch):
+    seen, stream = [], Pipeline.stream
+    monkeypatch.setattr(
+        Pipeline, "stream", lambda self, **kw: (seen.append(kw["verbosity_level"]), stream(self, **kw))[1]
+    )
+    embedder(verbosity_level="INFO").embed_slide(tissue_slide)
+    assert seen == ["INFO"]
+
+
+def test_warmup_oom_fails_before_any_read(tissue_slide, monkeypatch):
+    def oom(x):
+        raise torch.OutOfMemoryError("CUDA out of memory")
+
+    emb = embedder()
+    monkeypatch.setattr(emb.encoder, "forward", oom)
+    monkeypatch.setattr(Pipeline, "stream", lambda self, **kw: pytest.fail("read a slide before warmup"))
+    with pytest.raises(RuntimeError, match="batch_size=13"):
+        emb.embed_slide(tissue_slide)
