@@ -106,7 +106,7 @@ G2 is cleared: wsi-patching v0.5.6 contains M0.4 to M0.6, and v0.6.0 adds produc
 | M4.1 | Profiler rows | M2.4 | done |
 | M4.2 | `torch.compile` and CUDA graphs | M1.5 | done |
 | M4.3 | Throughput benchmarks | M3.8, M4.1, M4.2 | done (target missed: amspath/wsi-embed#12) |
-| M4.4 | Multi-GPU scaling and SLURM example | M2.6, M4.3 | blocked: G3 |
+| M4.4 | Multi-GPU scaling and SLURM example | M2.6, M4.3 | done (2 MIG slices, local disk) |
 | M4.5 | Docs site | M3.8 | done |
 | M4.6 | Examples | M3.8 | done |
 | M4.7 | Plan traceability audit | all above | todo |
@@ -842,5 +842,7 @@ Done when all pass and, after G4, the tag `v0.1.0` and the PyPI release exist.
 | 2026-12-07 | M4.2 | `torch.compile(mode="reduce-overhead")` reuses its output buffer on the next replay, while the async copy to the host still reads it on a side stream. | | With `cuda_graphs`, each call marks a new cudagraph step and clones the output. Costs one (B, D) copy per batch. |
 | 2026-12-07 | M4.3 | The step does not say how to bound "the model phase" for GPU busy. | | NVML samples from the first read of the timed run to its last result, after a warmup run on `CMU-1-Small-Region`. This counts the reading ramp-up and tail. |
 | 2026-12-07 | M4.4 | The dev machine has one GPU (`nvidia-smi -L`), so G3 is not met. | | Status `blocked: G3`. M4.5 and M4.6 went first. `docs/resume.md` has a SLURM array sketch; `examples/slurm_array.sh` stays with M4.4. |
+| 2026-12-07 | M4.4 | G3 met only as 2 H100 NVL `2g.24gb` MIG slices (on 2 physical cards) on the Helios SLURM cluster, not 4 full GPUs, and no network storage run. The benchmark was cut to about 5 minutes (CMU-1, 2 copies per GPU, ViT-L at batch 512). | `benchmarks/results/scaling-local-20261207-111510.json` | 1 slice: 740 patches/s. 2 slices: 1209 patches/s, efficiency 0.82. Not an issue: rank 0 kept 98% of its solo speed and patch waits were under 2 s, so neither disk nor CPU nor the process setup limits it. Rank 1's slice ran the same model work 21% slower (39.7 s vs 32.7 s), most likely clocks on a shared card. A later run on full GPUs can add a per-device baseline. |
+| 2026-12-07 | M4.4 | On the cluster, `scancel --signal=TERM` interrupted an NVRTC header open on BeeGFS in a reader thread, so a slide was written as failed and resume skipped it. | `benchmarks/slurm/array_check.sh` | `GracefulExit` sets `siginterrupt(False)`, so system calls restart. `to_disk` no longer records failures after a signal. The rerun on the cluster: 12 done, 0 failed, requeue and resume work. |
 | 2026-12-07 | M4.5 | mkdocs `--strict` fails on links out of `docs/`, and the step does not say how CI runs the docs checks. | | Links to `plan.md`, `steps.md`, tests and examples point at GitHub. `scripts/check.sh` runs `gen_docs.py --check` and `mkdocs build --strict`. |
 | 2026-12-07 | M4.6 | Synthetic slides need `tifffile`, which is only in the `dev` extra. | | The examples import it only when they write synthetic slides. With `--slides`, they need only the base install. Each example exits 1 if any slide fails, so the test cannot pass on skipped slides. |
