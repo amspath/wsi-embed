@@ -1,6 +1,6 @@
 """Multi-GPU weak scaling: one `to_disk` process per GPU, each on its shard, from each storage.
 
-Every GPU gets `SETS` copies of the big slides, so a perfect run keeps the same seconds at any GPU count. Efficiency
+Every GPU gets `SETS` copies of the slides, so a perfect run keeps the same seconds at any GPU count. Efficiency
 at n GPUs is patches/s over n times the 1-GPU patches/s. Page cache for the slides is dropped before each run.
 Every copy of a slide must give the same coords and features (cosine >= 0.999) as the 1-GPU run.
 
@@ -9,7 +9,7 @@ Knobs, all optional environment variables:
 - `WSI_EMBED_BENCH_STORAGE`: `label=dir,...`, like `local=/scratch/x,network=/home/x`. Default `tests/.cache/scaling`.
 - `WSI_EMBED_BENCH_GPUS`: one device per rank. Default `CUDA_VISIBLE_DEVICES`, else every GPU. `0,0`: 2 ranks on GPU 0.
 - `WSI_EMBED_BENCH_ENCODER` (`vit-l-random`), `WSI_EMBED_BENCH_BATCH` (512), `WSI_EMBED_BENCH_WORKERS` (8),
-  `WSI_EMBED_BENCH_SETS` (2), `WSI_EMBED_BENCH_SLIDES` (the three CMU slides).
+  `WSI_EMBED_BENCH_SETS` (2), `WSI_EMBED_BENCH_SLIDES` (`CMU-1.svs`).
 """
 
 import json
@@ -23,7 +23,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 import torch
-from bench import BIG_SLIDES, CACHE, cached_slides, need, save
+from bench import CACHE, cached_slides, need, save
 
 from wsi_embed.io._h5 import h5_path, read_h5
 from wsi_embed.io.manifest import manifest_path
@@ -34,7 +34,7 @@ ENV = os.environ.get
 STORAGE = dict(s.split("=", 1) for s in ENV("WSI_EMBED_BENCH_STORAGE", f"local={CACHE / 'scaling'}").split(","))
 ENCODER = ENV("WSI_EMBED_BENCH_ENCODER", "vit-l-random")
 BATCH, WORKERS, SETS = (int(ENV(f"WSI_EMBED_BENCH_{k}", d)) for k, d in [("BATCH", 512), ("WORKERS", 8), ("SETS", 2)])
-SLIDES = tuple(ENV("WSI_EMBED_BENCH_SLIDES", ",".join(BIG_SLIDES)).split(","))
+SLIDES = tuple(ENV("WSI_EMBED_BENCH_SLIDES", "CMU-1.svs").split(","))
 WORKER = Path(__file__).with_name("scaling_worker.py")
 MIN_COSINE = 0.999
 

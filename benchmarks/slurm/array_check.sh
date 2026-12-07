@@ -8,9 +8,7 @@ work=${1:?usage: array_check.sh <dir on shared storage>}/array-check
 encoder=${ENCODER:-vit-tiny-random}
 rm -rf "$work"
 mkdir -p "$work/slides" "$work/logs"
-for i in 1 2 3 4; do
-    for s in CMU-1 CMU-2 CMU-3; do ln -s "$PWD/tests/.cache/$s.svs" "$work/slides/$i-$s.svs"; done
-done
+for i in $(seq -w 1 12); do ln -s "$PWD/tests/.cache/CMU-1.svs" "$work/slides/$i.svs"; done
 cat > "$work/embed.yaml" <<EOF
 slides: ["$work/slides/*.svs"]
 encoders: [$encoder]

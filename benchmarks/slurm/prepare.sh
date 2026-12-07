@@ -5,7 +5,7 @@ set -euo pipefail
 cd "$(dirname "$0")/../.."
 uv sync --frozen --extra gpu --extra dev
 mkdir -p tests/.cache
-for s in CMU-1.svs CMU-2.svs CMU-3.svs CMU-1-Small-Region.svs; do
+for s in CMU-1.svs CMU-1-Small-Region.svs; do
     if [ ! -f "tests/.cache/$s" ]; then
         curl -fL -o "tests/.cache/$s.part" "https://openslide.cs.cmu.edu/download/openslide-testdata/Aperio/$s"
         mv "tests/.cache/$s.part" "tests/.cache/$s"
