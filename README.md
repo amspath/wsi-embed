@@ -7,7 +7,7 @@ wsi-embed reads a slide, keeps the tissue, cuts it into tiles and runs each tile
 - **Script / inference**: embed one or many slides in memory and hand the features to the next model.
 - **Dataset generation**: embed a cohort to disk with one or more encoders, crash-resumable, sharded over GPUs, ready for MIL training.
 
-Status: pre-release. The on-disk format is frozen. v0.1.0 is not on PyPI yet, so install from git.
+Status: alpha. The on-disk format is frozen.
 
 ## Features
 
@@ -24,7 +24,7 @@ Status: pre-release. The on-disk format is frozen. v0.1.0 is not on PyPI yet, so
 Needs Python 3.11 or newer.
 
 ```bash
-pip install "wsi-embed[gpu] @ git+https://github.com/amspath/wsi-embed"
+pip install "wsi-embed[gpu]"
 ```
 
 The `gpu` extra adds cupy (CUDA 12), so patching runs on the GPU. Without it, everything runs on the CPU.
@@ -37,7 +37,50 @@ wsi-embed download uni2-h virchow2
 
 ## Quickstart
 
-In a script:
+Embed a cohort to disk with two encoders and your own patching. Put the `to_disk` call in a script, `embed.py`:
+
+```python
+from glob import glob
+
+from wsi_patching import LowContrastBackgroundFilter, OtsuFilter, PatchExtractor, WSIGrid
+
+from wsi_embed import Embedder
+
+slides = sorted(glob("/data/cohort/*.svs"))
+
+
+def patching(paths):
+    return (
+        WSIGrid(paths, resolution=0.5, unit="mpp", use_gpu=True)
+        .then(PatchExtractor(tile_size=224, stride=224))
+        .then(LowContrastBackgroundFilter())
+        .then(OtsuFilter())
+    )
+
+
+emb = Embedder(["virchow2", "h-optimus-1"], patching=patching)
+emb.to_disk(slides, "/scratch/features", num_workers=8)
+```
+
+`patching` takes any [wsi-patching](https://github.com/amspath/wsi-patching-pipeline) pipeline, for example with ROIs or another tissue filter. See [Custom patching](https://amspath.github.io/wsi-embed/extending/#custom-patching). Leave it out and each encoder uses its preset's own patching.
+
+On a SLURM cluster, submit it over 6 GPUs:
+
+```bash
+wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:6 --time 08:00:00
+```
+
+Each GPU embeds its own share of the slides, and a task that hits its time limit is requeued and resumes. `--cluster helios` sets the partition, CPUs and memory for Helios. See [Resume and SLURM](https://amspath.github.io/wsi-embed/resume/).
+
+On a local GPU, run it directly:
+
+```bash
+python embed.py
+```
+
+Rerun the same command after a crash and it embeds only what is missing. `wsi-embed status /scratch/features` shows the progress.
+
+To skip the disk and feed the features to a MIL model in a script:
 
 ```python
 from wsi_embed import Embedder
@@ -51,48 +94,30 @@ for se in emb.embed(slides, num_workers=4):  # one SlideEmbedding per slide, in 
     score = mil_model(se.features)
 ```
 
-A cohort to disk, with two encoders:
-
-```bash
-wsi-embed run --slides "data/*.svs" --encoders uni2-h virchow2 --out features/
-wsi-embed status features/
-```
-
-Rerun the same command after a crash and it embeds only what is missing.
-
-On a SLURM cluster, put the `to_disk` call in a script, with your slides and your own patching if you like, and submit it over 8 GPUs:
-
-```bash
-wsi-embed submit embed.py --gpus 8 --time 08:00:00 --partition gpu
-wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:8   # partition, CPUs and memory for Helios
-```
-
-Each GPU embeds its own share of the slides, and a task that hits its time limit is requeued and resumes. See [Resume and SLURM](docs/resume.md).
-
-Then train on the features:
+To train on the features on disk:
 
 ```python
 from wsi_embed import FeatureDataset
 
-ds = FeatureDataset("features/uni2-h", labels=label_map)  # (features, coords, wsi_id, label) per slide
+ds = FeatureDataset("/scratch/features/virchow2", labels=label_map)  # (features, coords, wsi_id, label) per slide
 ```
 
-Runnable versions of these are in [examples/](examples/README.md). They run on the CPU with a tiny random model and synthetic slides, so they need no GPU and no download.
+Runnable versions of these are in [examples/](https://github.com/amspath/wsi-embed/tree/main/examples). They run on the CPU with a tiny random model and synthetic slides, so they need no GPU and no download.
 
 ## Documentation
 
-The docs are in [docs/](docs/index.md). Build and view them with `uv run mkdocs serve`.
+The docs are at [amspath.github.io/wsi-embed](https://amspath.github.io/wsi-embed/).
 
-- [Quickstart](docs/quickstart.md): `Embedder` options, `embed`, `to_disk` and `FeatureDataset`.
-- [CLI reference](docs/cli.md): `run`, `submit`, `status`, `verify`, `inspect`, `list-encoders` and `download`.
-- [Encoders](docs/encoders.md) and [presets](docs/presets.md): the encoder contract and each preset's settings.
-- [On-disk format](docs/format.md): the files `to_disk` writes.
-- [Resume and SLURM](docs/resume.md): a script on many GPUs with `submit`, crashes, requeues and sharding.
-- [Extending](docs/extending.md): your own encoders, entry points and custom patching.
-- [Architecture](docs/architecture.md): a short tour of the code.
+- [Quickstart](https://amspath.github.io/wsi-embed/quickstart/): `Embedder` options, `embed`, `to_disk` and `FeatureDataset`.
+- [CLI reference](https://amspath.github.io/wsi-embed/cli/): `run`, `submit`, `status`, `verify`, `inspect`, `list-encoders` and `download`.
+- [Encoders](https://amspath.github.io/wsi-embed/encoders/) and [presets](https://amspath.github.io/wsi-embed/presets/): the encoder contract and each preset's settings.
+- [On-disk format](https://amspath.github.io/wsi-embed/format/): the files `to_disk` writes.
+- [Resume and SLURM](https://amspath.github.io/wsi-embed/resume/): a script on many GPUs with `submit`, crashes, requeues and sharding.
+- [Extending](https://amspath.github.io/wsi-embed/extending/): your own encoders, entry points and custom patching.
+- [Architecture](https://amspath.github.io/wsi-embed/architecture/): a short tour of the code.
 
-[plan.md](plan.md) holds the design and [steps.md](steps.md) the build order and status.
+[plan.md](https://github.com/amspath/wsi-embed/blob/main/plan.md) holds the design and [steps.md](https://github.com/amspath/wsi-embed/blob/main/steps.md) the build order and status.
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The model weights have their own licenses: the foundation-model presets are CC-BY-NC-ND-4.0, `resnet50-tv` is BSD-3-Clause. `wsi-embed list-encoders --verbose` shows them.
+MIT, see [LICENSE](https://github.com/amspath/wsi-embed/blob/main/LICENSE). The model weights have their own licenses: the foundation-model presets are CC-BY-NC-ND-4.0, `resnet50-tv` is BSD-3-Clause. `wsi-embed list-encoders --verbose` shows them.

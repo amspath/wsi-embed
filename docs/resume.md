@@ -44,11 +44,11 @@ emb.to_disk(slides, "/scratch/features", num_workers=8)
 
 ```bash
 wsi-embed download virchow2 h-optimus-1
-wsi-embed submit embed.py --gpus 8 --time 08:00:00 --partition gpu
+wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:6 --time 08:00:00
 wsi-embed status /scratch/features
 ```
 
-`submit` writes an sbatch script to `slurm-logs/` and submits it as a job array of 8 tasks, one GPU each. Each task runs `embed.py` with the Python you ran `submit` with, so the job needs no environment setup. Keep that environment on storage the compute nodes can see. Inside a task, `to_disk` reads its task number from SLURM and embeds only every 8th slide. Every task writes into the same output dir, each into its own manifest.
+`submit` writes an sbatch script to `slurm-logs/` and submits it as a job array of 6 tasks, one GPU each. Each task runs `embed.py` with the Python you ran `submit` with, so the job needs no environment setup. Keep that environment on storage the compute nodes can see. Inside a task, `to_disk` reads its task number from SLURM and embeds only every 6th slide. Every task writes into the same output dir, each into its own manifest.
 
 Run `download` on the login node first: tasks set `HF_HUB_OFFLINE=1`, since compute nodes often have no network. A missing weight fails at once with the `download` command to run.
 
@@ -75,8 +75,8 @@ When a task nears its time limit, SLURM sends it SIGTERM. It writes the slides i
 A cluster config holds a cluster's partition and the CPUs and memory each GPU type comes with, so `submit` needs only `--gpus type:count`. wsi-embed ships one for Helios:
 
 ```bash
-wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:8                  # 8 MIG slices, 8 CPUs and 52G each
-wsi-embed submit embed.py --cluster helios --gpus h100:4 --time 24:00:00    # 4 full H100s, 32 CPUs and 188G each
+wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:6 --time 08:00:00  # 6 MIG slices, 8 CPUs and 52G each
+wsi-embed submit embed.py --cluster helios --gpus h100:4 --time 24:00:00     # 4 full H100s, 32 CPUs and 188G each
 ```
 
 To skip `--cluster`, set it once in your shell profile: `export WSI_EMBED_CLUSTER=helios`.
@@ -103,7 +103,7 @@ types:
 
 Pass it with `--cluster my-cluster.yaml`, point `WSI_EMBED_CLUSTER` at it, or save it as `~/.config/wsi-embed/slurm.yaml`. `submit` looks in that order: `--cluster`, then `WSI_EMBED_CLUSTER`, then that file. Flags override the config. To add a cluster for everyone, put its YAML in `src/wsi_embed/clusters/`.
 
-Arguments after `--` go to your script: `wsi-embed submit embed.py --gpus 4 -- --cohort lung`. A YAML run config works in place of a script: `wsi-embed submit embed.yaml --gpus 4` runs `wsi-embed run --config embed.yaml` in each task.
+Arguments after `--` go to your script: `wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:6 -- --cohort lung`. A YAML run config works in place of a script: `wsi-embed submit embed.yaml --cluster helios --gpus 2g.24gb:6` runs `wsi-embed run --config embed.yaml` in each task.
 
 To change the job beyond these flags, take the script from `--dry-run`, edit it and `sbatch` it yourself.
 

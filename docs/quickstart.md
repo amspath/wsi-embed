@@ -1,6 +1,61 @@
 # Quickstart
 
+## A cohort to disk
+
+Put the `to_disk` call in a script, `embed.py`:
+
+```python
+from glob import glob
+
+from wsi_patching import LowContrastBackgroundFilter, OtsuFilter, PatchExtractor, WSIGrid
+
+from wsi_embed import Embedder
+
+slides = sorted(glob("/data/cohort/*.svs"))
+
+
+def patching(paths):
+    return (
+        WSIGrid(paths, resolution=0.5, unit="mpp", use_gpu=True)
+        .then(PatchExtractor(tile_size=224, stride=224))
+        .then(LowContrastBackgroundFilter())
+        .then(OtsuFilter())
+    )
+
+
+emb = Embedder(["virchow2", "h-optimus-1"], patching=patching)
+emb.to_disk(slides, "/scratch/features", num_workers=8)
+```
+
+`patching` takes any [wsi-patching](https://github.com/amspath/wsi-patching-pipeline) pipeline, for example with ROIs or another tissue filter. See [Custom patching](extending.md#custom-patching). Leave it out and each encoder uses its preset's own patching.
+
+This writes one HDF5 file per slide and encoder, under `/scratch/features/<encoder>/h5/`.
+
+On a SLURM cluster, submit it over 6 GPUs:
+
+```bash
+wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:6 --time 08:00:00
+```
+
+Each GPU embeds its own share of the slides, and a task that hits its time limit is requeued and resumes. `--cluster helios` sets the partition, CPUs and memory for Helios.
+
+On a local GPU, run it directly:
+
+```bash
+python embed.py
+```
+
+Rerun the same command after a crash and it embeds only what is missing. `wsi-embed status /scratch/features` shows the progress. Without a script, `wsi-embed run` does the same from the command line:
+
+```bash
+wsi-embed run --slides "/data/cohort/*.svs" --encoders virchow2 h-optimus-1 --out /scratch/features
+```
+
+See the [CLI reference](cli.md), the [format](format.md) and [Resume and SLURM](resume.md).
+
 ## In a script
+
+To skip the disk and feed the features to a MIL model:
 
 ```python
 from wsi_embed import Embedder
@@ -37,36 +92,15 @@ print(emb.failed)  # wsi_id -> error, for slides that failed
 | `cuda_graphs` | `False` | Also replay each forward pass as a CUDA graph. Implies `compile`. |
 | `verbosity_level` | `WARNING` | wsi-patching log level. |
 
-## A cohort to disk
-
-```python
-emb = Embedder(["uni2-h", "virchow2"])
-emb.to_disk(slides, out_dir="features", num_workers=8)
-```
-
-This writes one HDF5 file per slide and encoder, under `features/<encoder>/h5/`. Rerun the same call after a crash and it embeds only what is missing. The same from the command line:
-
-```bash
-wsi-embed run --slides "data/*.svs" --encoders uni2-h virchow2 --out features/
-```
-
-To run a script like this on many GPUs of a SLURM cluster, one shard per GPU:
-
-```bash
-wsi-embed submit embed.py --gpus 8 --time 08:00:00
-```
-
-See the [CLI reference](cli.md), the [format](format.md) and [Resume and SLURM](resume.md).
-
 ## Train on the features
 
 ```python
 from torch.utils.data import DataLoader
 from wsi_embed import FeatureDataset
 
-ds = FeatureDataset("features/uni2-h", labels=label_map)
+ds = FeatureDataset("/scratch/features/virchow2", labels=label_map)
 for features, coords, wsi_id, label in DataLoader(ds, batch_size=1, shuffle=True):
     ...
 ```
 
-Each item is one slide: `(features, coords, wsi_id)`, plus `label` when you pass `labels`. For a Matryoshka encoder, `dim=` reads only the first `dim` features from disk, for example `FeatureDataset("features/pathryoshka-b", dim=192)`. `FeatureDataset` does no tile sampling, caching or collate logic.
+Each item is one slide: `(features, coords, wsi_id)`, plus `label` when you pass `labels`. For a Matryoshka encoder, `dim=` reads only the first `dim` features from disk, for example `FeatureDataset("/scratch/features/pathryoshka-b", dim=192)`. `FeatureDataset` does no tile sampling, caching or collate logic.
