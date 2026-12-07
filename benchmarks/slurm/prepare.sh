@@ -13,4 +13,4 @@ for s in CMU-1.svs CMU-1-Small-Region.svs; do
 done
 ls -lh tests/.cache
 .venv/bin/python scripts/env_check.py
-.venv/bin/python -m pytest tests/integration/test_slurm_example.py tests/integration/test_sharding.py -q
+.venv/bin/python -m pytest tests/integration/test_slurm.py tests/integration/test_sharding.py -q

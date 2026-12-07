@@ -1,9 +1,11 @@
-"""The `wsi-embed` command line: run, status, verify, inspect, list-encoders and download."""
+"""The `wsi-embed` command line: run, submit, status, verify, inspect, list-encoders and download."""
 
 from __future__ import annotations
 
 import csv
 import glob
+import shlex
+import subprocess
 import sys
 import time
 from collections.abc import Sequence
@@ -14,12 +16,13 @@ import h5py
 import tyro
 import tyro.extras
 import yaml
-from huggingface_hub import is_offline_mode
 
 from wsi_embed.config import EmbedConfig
-from wsi_embed.encoders.registry import download_weights, encoder_spec, list_encoders, missing_weights
+from wsi_embed.encoders.registry import download_weights, encoder_spec, list_encoders
 from wsi_embed.io._h5 import h5_attrs, h5_path
 from wsi_embed.io.manifest import read_manifest
+from wsi_embed.slurm import Slurm, load_cluster, sbatch_script
+from wsi_embed.slurm import submit as submit_job
 
 
 def read_slides(entries: Sequence[str]) -> dict[str, str]:
@@ -54,11 +57,6 @@ def run_command(default: EmbedConfig):
         slides = read_slides(cfg.slides)
         if not slides or not cfg.encoders:
             raise ValueError("give at least one slide with --slides and one encoder with --encoders")
-        if is_offline_mode() and (missing := missing_weights(cfg.encoders)):
-            raise ValueError(
-                f"HF_HUB_OFFLINE is set and these weights are not cached: {', '.join(missing)}. "
-                f"Run this with network access first: wsi-embed download {' '.join(missing)}"
-            )
         emb = Embedder(
             cfg.encoders,
             batch_size={n: cfg.batch_sizes.get(n, cfg.batch_size) for n in cfg.encoders},
@@ -84,6 +82,26 @@ def run_command(default: EmbedConfig):
         print(f"total: {time.perf_counter() - t:.1f} s, {len(emb.failed)} failed")
 
     return run
+
+
+def submit_command(args: Sequence[str], default: Slurm):
+    def submit(
+        target: tyro.conf.Positional[Path],
+        opts: Annotated[Slurm, tyro.conf.arg(name="")] = default,
+        cluster: str | None = None,
+        dry_run: bool = False,
+    ) -> None:
+        """Run a Python script or a run config on SLURM, one GPU and shard per array task. Arguments after `--` go
+        to the script. `--cluster` loads defaults: a built-in name like `helios`, or a YAML file. Without it,
+        WSI_EMBED_CLUSTER, else ~/.config/wsi-embed/slurm.yaml if it exists. `--dry-run` prints the sbatch script."""
+        if dry_run:
+            print(sbatch_script(target, args, opts), end="")
+            return
+        job = submit_job(target, args, opts)
+        kind, count = opts.gpu()
+        print(f"submitted array job {job}: {count} task(s) on {kind or 'any'} GPUs, logs in {opts.log_dir}/")
+
+    return submit
 
 
 def status(out: tyro.conf.Positional[Path], slides: tuple[str, ...] = ()) -> None:
@@ -145,11 +163,11 @@ def download(names: tyro.conf.Positional[tuple[str, ...]]) -> None:
         print(f"{name}: {download_weights(name)}")
 
 
-def config_arg(argv: list[str]) -> Path | None:
+def config_arg(argv: list[str], flag: str = "--config") -> Path | None:
     for i, a in enumerate(argv):
-        if a == "--config" and i + 1 < len(argv):
+        if a == flag and i + 1 < len(argv):
             return Path(argv[i + 1])
-        if a.startswith("--config="):
+        if a.startswith(f"{flag}="):
             return Path(a.split("=", 1)[1])
     return None
 
@@ -157,9 +175,14 @@ def config_arg(argv: list[str]) -> Path | None:
 def main(argv: Sequence[str] | None = None) -> None:
     argv = list(sys.argv[1:] if argv is None else argv)
     path = config_arg(argv) if argv[:1] == ["run"] else None
+    submit, script_args = argv[:1] == ["submit"], []
+    if submit and "--" in argv:
+        argv, script_args = argv[: argv.index("--")], argv[argv.index("--") + 1 :]
+    cluster = config_arg(argv, "--cluster")
     try:
         commands = {
             "run": run_command(EmbedConfig.from_yaml(path.read_text()) if path else EmbedConfig()),
+            "submit": submit_command(script_args, load_cluster(cluster) if submit else Slurm()),
             "status": status,
             "verify": verify,
             "inspect": inspect,
@@ -169,3 +192,5 @@ def main(argv: Sequence[str] | None = None) -> None:
         tyro.extras.subcommand_cli_from_dict(commands, prog="wsi-embed", args=argv)
     except (ValueError, FileNotFoundError) as e:
         sys.exit(f"wsi-embed: {e}")
+    except subprocess.CalledProcessError as e:
+        sys.exit(f"wsi-embed: {shlex.join(e.cmd)} exited with {e.returncode}")

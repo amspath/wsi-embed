@@ -21,6 +21,6 @@ Python 3.11 or newer. v0.1.0 is not on PyPI yet, so install from git. The `gpu` 
 - [CLI reference](cli.md): every `wsi-embed` command.
 - [Encoders](encoders.md) and [presets](presets.md): which models there are and how they read a slide.
 - [On-disk format](format.md): what `to_disk` writes.
-- [Resume and SLURM](resume.md): crashes, requeues and sharding.
+- [Resume and SLURM](resume.md): a script on many GPUs with `submit`, crashes, requeues and sharding.
 - [Extending](extending.md): your own encoder, entry points and custom patching.
 - [Examples](https://github.com/amspath/wsi-embed/tree/main/examples): runnable scripts for each use.

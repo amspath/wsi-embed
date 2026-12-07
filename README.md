@@ -58,7 +58,18 @@ wsi-embed run --slides "data/*.svs" --encoders uni2-h virchow2 --out features/
 wsi-embed status features/
 ```
 
-Rerun the same command after a crash and it embeds only what is missing. Then train on the features:
+Rerun the same command after a crash and it embeds only what is missing.
+
+On a SLURM cluster, put the `to_disk` call in a script, with your slides and your own patching if you like, and submit it over 8 GPUs:
+
+```bash
+wsi-embed submit embed.py --gpus 8 --time 08:00:00 --partition gpu
+wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:8   # partition, CPUs and memory for Helios
+```
+
+Each GPU embeds its own share of the slides, and a task that hits its time limit is requeued and resumes. See [Resume and SLURM](docs/resume.md).
+
+Then train on the features:
 
 ```python
 from wsi_embed import FeatureDataset
@@ -73,10 +84,10 @@ Runnable versions of these are in [examples/](examples/README.md). They run on t
 The docs are in [docs/](docs/index.md). Build and view them with `uv run mkdocs serve`.
 
 - [Quickstart](docs/quickstart.md): `Embedder` options, `embed`, `to_disk` and `FeatureDataset`.
-- [CLI reference](docs/cli.md): `run`, `status`, `verify`, `inspect`, `list-encoders` and `download`.
+- [CLI reference](docs/cli.md): `run`, `submit`, `status`, `verify`, `inspect`, `list-encoders` and `download`.
 - [Encoders](docs/encoders.md) and [presets](docs/presets.md): the encoder contract and each preset's settings.
 - [On-disk format](docs/format.md): the files `to_disk` writes.
-- [Resume and SLURM](docs/resume.md): crashes, requeues and sharding.
+- [Resume and SLURM](docs/resume.md): a script on many GPUs with `submit`, crashes, requeues and sharding.
 - [Extending](docs/extending.md): your own encoders, entry points and custom patching.
 - [Architecture](docs/architecture.md): a short tour of the code.
 

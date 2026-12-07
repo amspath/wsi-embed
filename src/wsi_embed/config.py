@@ -34,7 +34,7 @@ class EmbedConfig:
     compression: Literal["none", "lzf"] = "none"
     keep_meta: bool = False
     shard: str | None = None
-    """`i/n`, or None to read RANK and WORLD_SIZE from the environment."""
+    """`i/n`, or None to read it from the environment: RANK and WORLD_SIZE, or the SLURM task."""
     retry_failed: bool = False
     num_workers: int = 4
     progress: bool = True
@@ -48,10 +48,25 @@ class EmbedConfig:
         return cls(**(yaml.safe_load(text) or {}))
 
 
+def env_shard() -> tuple[int, int]:
+    """`(i, n)` from RANK and WORLD_SIZE, else from the SLURM array task and `srun` task. Without any, `(0, 1)`.
+
+    Under SLURM, array task `a` of `na`, each with `srun` task `t` of `nt`, is shard `a * nt + t` of `na * nt`.
+    The array must be 0-based and contiguous.
+    """
+    e = os.environ
+    if "RANK" in e or "WORLD_SIZE" in e:
+        return int(e.get("RANK", 0)), int(e.get("WORLD_SIZE", 1))
+    i, n = int(e.get("SLURM_PROCID", 0)), int(e.get("SLURM_NTASKS", 1))
+    if "SLURM_ARRAY_TASK_ID" in e:
+        count = e.get("SLURM_ARRAY_TASK_COUNT") or int(e["SLURM_ARRAY_TASK_MAX"]) + 1
+        i, n = int(e["SLURM_ARRAY_TASK_ID"]) * n + i, int(count) * n
+    return i, n
+
+
 def parse_shard(shard: str | tuple[int, int] | None = None) -> tuple[int, int]:
-    """`(i, n)` from `"i/n"`, a tuple, or RANK and WORLD_SIZE in the environment. Without any, `(0, 1)`."""
-    if shard is None:
-        shard = f"{os.environ.get('RANK', 0)}/{os.environ.get('WORLD_SIZE', 1)}"
+    """`(i, n)` from `"i/n"`, a tuple, or `env_shard()` when None."""
+    shard = env_shard() if shard is None else shard
     try:
         i, n = map(int, shard.split("/")) if isinstance(shard, str) else shard
     except ValueError:

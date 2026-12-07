@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- `wsi-embed submit embed.py --gpus 8` (or `--gpus h100:8`): runs a Python script or a run config on SLURM as a job array, one GPU and shard per task, requeued on SIGTERM. `--cluster helios` (or `WSI_EMBED_CLUSTER=helios`) sets the partition, default GPU type and the CPUs and memory of each type. Other clusters take a YAML file. It replaces `examples/slurm_array.sh`. `examples/slurm_script.py` shows such a script.
+- `to_disk` reads its shard from the SLURM array and `srun` task when `RANK` and `WORLD_SIZE` are not set, and logs it. `python -m wsi_embed` runs the CLI.
+- `Embedder` fails at once with the `download` command when `HF_HUB_OFFLINE` is set and preset weights are not cached, not only `wsi-embed run`.
 - Repo scaffold, CI and check script.
 - `scripts/env_check.py` environment probe.
 - Synthetic slide test fixtures.

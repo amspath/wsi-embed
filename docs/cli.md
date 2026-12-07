@@ -29,7 +29,7 @@ Every flag is a field of `EmbedConfig`, so `--config embed.yaml` loads the same 
 | `--dtype` | `float16` | `float16` or `float32` features on disk. Changes the config hash. |
 | `--compression` | `none` | `none` or `lzf`. |
 | `--keep-meta` | off | Store per-tile metadata columns. |
-| `--shard` | from env | `i/n`. Without it, `RANK` and `WORLD_SIZE` from the environment, else `0/1`. |
+| `--shard` | from env | `i/n`. Without it, from `RANK` and `WORLD_SIZE` or the SLURM task, else `0/1`. See [Sharding](resume.md#sharding). |
 | `--retry-failed` | off | Run slides the manifest lists as failed again. |
 | `--num-workers` | 4 | Slides read at once. |
 | `--progress` | on | Progress line: slides done, patches/s, ETA, failures. |
@@ -48,6 +48,17 @@ num_workers: 8
 With `HF_HUB_OFFLINE=1`, `run` fails before reading any slide if weights are missing, and prints the `download` command to run.
 
 Exit codes: 0 when done, even with failed slides. 75 after SIGTERM or SIGINT, so SLURM can requeue. See [Resume and SLURM](resume.md).
+
+## `submit`
+
+```bash
+wsi-embed submit embed.py --gpus 8 --time 08:00:00 --partition gpu [-- script args]
+wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:8
+wsi-embed submit embed.yaml --gpus 4
+wsi-embed submit embed.py --gpus 8 --dry-run
+```
+
+Runs a Python script, or a run config, on SLURM as a job array with one GPU and one shard per task. Tasks that hit the time limit are requeued and resume. `--dry-run` prints the sbatch script. `--gpus` takes a count or `type:count`. `--cluster helios` fills in the partition and the CPUs and memory of each Helios GPU type. The flags and cluster configs are in [Resume and SLURM](resume.md#slurm).
 
 ## `status`
 

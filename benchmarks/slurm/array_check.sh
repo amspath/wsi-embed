@@ -1,5 +1,5 @@
 #!/bin/bash
-# End-to-end check of examples/slurm_array.sh: a 2-task array on 12 slides, SIGTERM to task 0 mid-run, its requeue
+# End-to-end check of `wsi-embed submit`: a 2-task array on 12 slides, SIGTERM to task 0 mid-run, its requeue
 # and resume, then status and verify on the merged output. Login node, from the repo root, after prepare.sh:
 #   bash benchmarks/slurm/array_check.sh /shared/scratch/$USER/wsi-embed-check
 # Pass partition or account with SBATCH_PARTITION / SBATCH_ACCOUNT. ENCODER defaults to vit-tiny-random.
@@ -18,8 +18,7 @@ progress: false
 EOF
 source .venv/bin/activate
 
-job=$(sbatch --parsable --array=0-1 --output="$work/logs/%A_%a.log" examples/slurm_array.sh "$work/embed.yaml")
-job=${job%%;*}
+job=$(wsi-embed submit "$work/embed.yaml" --gpus 2 --log-dir "$work/logs" | sed -E 's/^submitted array job ([0-9]+).*/\1/')
 echo "submitted array $job, waiting for the first slide of task 0"
 rows="$work/features/$encoder/manifest.0.jsonl"
 until [ -s "$rows" ]; do
