@@ -102,3 +102,9 @@ def test_failure_after_a_signal_is_not_recorded(corrupt_slide, monkeypatch, tmp_
     with pytest.raises(SystemExit, match=str(EXIT_REQUEUE)):
         emb.to_disk([corrupt_slide], tmp_path)
     assert read_manifest(tmp_path / ENC) == {} and emb.failed == {}
+
+
+def test_progress_line(cohort, corrupt_slide, tmp_path, capsys):
+    Embedder(ENC, device="cpu", batch_size=13).to_disk([*cohort[:2], corrupt_slide], tmp_path, num_workers=2)
+    line = capsys.readouterr().err.split("\r")[-1]
+    assert "3/3" in line and "patches/s, 1 failed" in line and "<00:00" in line

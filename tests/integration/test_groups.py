@@ -37,9 +37,13 @@ def embedder(*encs, **kw) -> Embedder:
 
 
 def test_same_patching_shares_one_read(cohort, reads):
-    emb = embedder(variant("a"), variant("b"))
+    emb, sizes = embedder(variant("a"), variant("b")), {"a": set(), "b": set()}
     assert emb.groups == [["a", "b"]]
+    for name, enc in emb.encoders.items():
+        assert isinstance(enc, torch.nn.Module)
+        enc.register_forward_hook(lambda m, i, o, name=name: sizes[name].add(len(i[0])))
     out = list(emb.embed(cohort[:3], num_workers=3, ordered=True))
+    assert sizes == {"a": {BATCH}, "b": {7}}
     assert [(se.wsi_id, se.encoder) for se in out] == [(Path(s).stem, e) for s in cohort[:3] for e in "ab"]
     assert reads == Counter(Path(s).stem for s in cohort[:3])
     for a, b in zip(out[::2], out[1::2]):
