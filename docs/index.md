@@ -24,4 +24,3 @@ Python 3.11 or newer. v0.1.0 is not on PyPI yet, so install from git. The `gpu` 
 - [Resume and SLURM](resume.md): crashes, requeues and sharding.
 - [Extending](extending.md): your own encoder, entry points and custom patching.
 - [Examples](https://github.com/amspath/wsi-embed/tree/main/examples): runnable scripts for each use.
-- [Contributing](contributing.md): set up, checks and workflow.

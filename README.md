@@ -80,15 +80,6 @@ The docs are in [docs/](docs/index.md). Build and view them with `uv run mkdocs 
 - [Extending](docs/extending.md): your own encoders, entry points and custom patching.
 - [Architecture](docs/architecture.md): a short tour of the code.
 
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). In short:
-
-```bash
-uv sync --extra dev --extra gpu
-./scripts/check.sh
-```
-
 [plan.md](plan.md) holds the design and [steps.md](steps.md) the build order and status.
 
 ## License
