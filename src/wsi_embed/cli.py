@@ -66,6 +66,7 @@ def run_command(default: EmbedConfig):
             profile=cfg.profile,
             compile=cfg.compile,
             cuda_graphs=cfg.cuda_graphs,
+            verbosity_level=cfg.verbosity_level,
         )
         t = time.perf_counter()
         emb.to_disk(

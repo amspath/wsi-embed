@@ -39,3 +39,5 @@
 - Runnable examples in `examples/`: in-memory inference into a toy MIL head, a `to_disk` cohort, a custom encoder via `wrap()`, custom patching with ROIs, and a training loop over `FeatureDataset`.
 - `examples/slurm_array.sh`: a SLURM job array with one GPU and shard per task, requeued on exit 75. Multi-GPU scaling benchmark in `tests/benchmarks/test_scaling.py` with SLURM scripts in `benchmarks/slurm/`.
 - A signal no longer interrupts system calls in reader threads (an NVRTC header read on BeeGFS failed a slide), and failures after a signal are not recorded, so the slide reruns on resume.
+- `verbosity_level` on `Embedder` and `--verbosity-level` on `run` set the wsi-patching log level.
+- `docs/traceability.md` maps every claim in plan.md to the tests that prove it. `scripts/check_traceability.py` checks it in `scripts/check.sh`.

@@ -34,6 +34,7 @@ Every flag is a field of `EmbedConfig`, so `--config embed.yaml` loads the same 
 | `--num-workers` | 4 | Slides read at once. |
 | `--progress` | on | Progress line: slides done, patches/s, ETA, failures. |
 | `--profile` | off | Print a table of time per stage at the end. |
+| `--verbosity-level` | `WARNING` | wsi-patching log level. |
 
 An example `embed.yaml`:
 

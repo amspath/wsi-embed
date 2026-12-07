@@ -6,16 +6,19 @@ import signal
 import threading
 import time
 
+import pytest
+
 from wsi_embed.engine.signals import GracefulExit
 
 
-def test_first_signal_sets_flag_and_handlers_come_back():
-    old = signal.getsignal(signal.SIGTERM)
+@pytest.mark.parametrize("sig", [signal.SIGTERM, signal.SIGINT])
+def test_first_signal_sets_flag_and_handlers_come_back(sig):
+    old = signal.getsignal(sig)
     with GracefulExit() as g:
         assert not g.requested
-        os.kill(os.getpid(), signal.SIGTERM)
+        os.kill(os.getpid(), sig)
         assert g.requested
-    assert signal.getsignal(signal.SIGTERM) is old
+    assert signal.getsignal(sig) is old
 
 
 def test_does_nothing_off_the_main_thread():

@@ -39,6 +39,8 @@ class EmbedConfig:
     num_workers: int = 4
     progress: bool = True
     profile: bool = False
+    verbosity_level: Literal["CRITICAL", "ERROR", "WARNING", "INFO", "DEBUG"] = "WARNING"
+    """wsi-patching log level."""
 
     def to_yaml(self) -> str:
         return yaml.safe_dump(asdict(self), sort_keys=False)

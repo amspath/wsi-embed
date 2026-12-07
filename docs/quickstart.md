@@ -35,6 +35,7 @@ print(emb.failed)  # wsi_id -> error, for slides that failed
 | `profile` | `False` | Print a table of time per stage at the end of a run. |
 | `compile` | `False` | Run each encoder under `torch.compile`. |
 | `cuda_graphs` | `False` | Also replay each forward pass as a CUDA graph. Implies `compile`. |
+| `verbosity_level` | `WARNING` | wsi-patching log level. |
 
 ## A cohort to disk
 

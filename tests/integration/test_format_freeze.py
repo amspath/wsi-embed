@@ -24,6 +24,7 @@ def test_golden_reads_and_every_key_is_documented(capsys):
     cfg = yaml.safe_load((d / "config.yaml").read_text())
     rows = read_manifest(d)
     assert run["encoders"] == [ENC] and cfg["encoder"] == ENC
+    assert cfg["patching"][0]["resample_interpolation"] == "lanczos"
     assert {w: r.status for w, r in rows.items()} == {"blank": "success", "corrupt": "failed", "tissue": "success"}
     keys = {*run, *cfg, *cfg["spec"]}
     keys |= {k for line in (d / "manifest.0.jsonl").read_text().splitlines() for k in json.loads(line)}
