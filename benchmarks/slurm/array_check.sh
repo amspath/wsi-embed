@@ -13,7 +13,7 @@ cat > "$work/embed.yaml" <<EOF
 slides: ["$work/slides/*.svs"]
 encoders: [$encoder]
 out: $work/features
-num_workers: 8
+num_workers: 2
 progress: false
 EOF
 source .venv/bin/activate
@@ -24,11 +24,11 @@ echo "submitted array $job, waiting for the first slide of task 0"
 rows="$work/features/$encoder/manifest.0.jsonl"
 until [ -s "$rows" ]; do
     if [ -z "$(squeue -h -j "$job" 2>/dev/null)" ]; then
-        echo "array ended before task 0 wrote a slide"
+        echo "array ended before task 0 wrote a slide, so no SIGTERM was sent"
         tail -n 50 "$work"/logs/*.log
         exit 1
     fi
-    sleep 5
+    sleep 2
 done
 echo "task 0 has $(wc -l < "$rows") slide(s) done, sending SIGTERM"
 scancel --signal=TERM "${job}_0"
