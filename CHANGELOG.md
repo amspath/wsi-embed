@@ -34,3 +34,5 @@
 - Throughput benchmarks in `tests/benchmarks/` with results in `benchmarks/results/`: patches/s per preset and batch size, a multi-encoder group vs separate runs, and GPU busy % for a ViT-L at batch 512.
 - Docs site with mkdocs-material: quickstart, CLI reference, encoders, presets, format, resume and SLURM, and extending. `scripts/gen_docs.py` writes the presets table from the registry, and `scripts/check.sh` fails when it is out of date or the docs do not build.
 - Runnable examples in `examples/`: in-memory inference into a toy MIL head, a `to_disk` cohort, a custom encoder via `wrap()`, custom patching with ROIs, and a training loop over `FeatureDataset`.
+- `examples/slurm_array.sh`: a SLURM job array with one GPU and shard per task, requeued on exit 75. Multi-GPU scaling benchmark in `tests/benchmarks/test_scaling.py` with SLURM scripts in `benchmarks/slurm/`.
+- A signal no longer interrupts system calls in reader threads (an NVRTC header read on BeeGFS failed a slide), and failures after a signal are not recorded, so the slide reruns on resume.

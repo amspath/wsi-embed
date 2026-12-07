@@ -15,6 +15,7 @@ class GracefulExit:
     """While active, the first SIGTERM or SIGINT sets `requested`. A second one exits at once with `EXIT_REQUEUE`.
 
     Handlers are installed only in the main thread. Elsewhere this does nothing. The old handlers come back on exit.
+    System calls the signal lands in are restarted, so C code in reader threads (file reads, NVRTC) does not fail.
     """
 
     def __init__(self, signals: tuple[signal.Signals, ...] = (signal.SIGTERM, signal.SIGINT)) -> None:
@@ -30,6 +31,8 @@ class GracefulExit:
     def __enter__(self) -> GracefulExit:
         if threading.current_thread() is threading.main_thread():
             self._old = {s: signal.signal(s, self._handle) for s in self.signals}
+            for s in self.signals:
+                signal.siginterrupt(s, False)
         return self
 
     def __exit__(self, *exc: object) -> None:

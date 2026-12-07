@@ -1,0 +1,137 @@
+{
+  "name": "scaling-local",
+  "date": "2026-12-07T11:15:10",
+  "host": {
+    "node": "gpu02.cluster",
+    "cpu": "INTEL(R) XEON(R) GOLD 6548N",
+    "cpus": 128,
+    "gpu": "NVIDIA H100 NVL MIG 2g.24gb",
+    "gpu_memory_gb": 21.6,
+    "cuda": "13.2",
+    "python": "3.13.12"
+  },
+  "versions": {
+    "wsi-embed": "0.0.1.dev45+g8273c6be9",
+    "wsi-patching": "0.6.2",
+    "torch": "2.15.0",
+    "timm": "1.0.31"
+  },
+  "results": {
+    "storage": "local",
+    "dir": "/tmp/P098864.4090404/wsi-embed-scaling-4090404",
+    "encoder": "vit-l-random",
+    "batch_size": 512,
+    "num_workers": 6,
+    "cpus_allowed": 16,
+    "slides_per_gpu": 2,
+    "sources": [
+      "CMU-1.svs"
+    ],
+    "devices": [
+      "0",
+      "1"
+    ],
+    "runs": [
+      {
+        "gpus": 1,
+        "patches": 24996,
+        "seconds": 33.798,
+        "patches_per_s": 739.6,
+        "ranks": [
+          {
+            "gpu_busy_pct": null,
+            "failed": {},
+            "timings": {
+              "patching": [
+                0.877,
+                377
+              ],
+              "preprocess": [
+                0.185,
+                49
+              ],
+              "model:vit-l-random": [
+                32.675,
+                49
+              ],
+              "write": [
+                0.123,
+                2
+              ]
+            },
+            "device": "0",
+            "slides": 2,
+            "patches": 24996,
+            "seconds": 33.798,
+            "start_skew_s": 0.0
+          }
+        ],
+        "efficiency": 1.0
+      },
+      {
+        "gpus": 2,
+        "patches": 49992,
+        "seconds": 41.339,
+        "patches_per_s": 1209.3,
+        "ranks": [
+          {
+            "gpu_busy_pct": null,
+            "failed": {},
+            "timings": {
+              "patching": [
+                1.887,
+                377
+              ],
+              "preprocess": [
+                0.218,
+                49
+              ],
+              "model:vit-l-random": [
+                32.678,
+                49
+              ],
+              "write": [
+                0.168,
+                2
+              ]
+            },
+            "device": "0",
+            "slides": 2,
+            "patches": 24996,
+            "seconds": 34.632,
+            "start_skew_s": 0.014
+          },
+          {
+            "gpu_busy_pct": null,
+            "failed": {},
+            "timings": {
+              "patching": [
+                1.641,
+                377
+              ],
+              "preprocess": [
+                0.21,
+                49
+              ],
+              "model:vit-l-random": [
+                39.705,
+                49
+              ],
+              "write": [
+                0.084,
+                2
+              ]
+            },
+            "device": "1",
+            "slides": 2,
+            "patches": 24996,
+            "seconds": 41.339,
+            "start_skew_s": 0.0
+          }
+        ],
+        "efficiency": 0.818
+      }
+    ],
+    "mismatches": []
+  }
+}

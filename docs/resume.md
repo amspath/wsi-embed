@@ -26,19 +26,21 @@ wsi-embed run --config embed.yaml --shard 0/4
 
 ## SLURM
 
-A job array with one task per shard, requeued when it exits with 75:
+A job array with one task per GPU and shard, requeued when it exits with 75. The full script is [`examples/slurm_array.sh`](https://github.com/amspath/wsi-embed/blob/main/examples/slurm_array.sh):
 
 ```bash
 #!/bin/bash
 #SBATCH --array=0-3
 #SBATCH --gres=gpu:1
 #SBATCH --requeue
+#SBATCH --open-mode=append
 #SBATCH --signal=TERM@120
 
-srun wsi-embed run --config embed.yaml --shard "$SLURM_ARRAY_TASK_ID/$SLURM_ARRAY_TASK_COUNT"
+export RANK=$SLURM_ARRAY_TASK_ID WORLD_SIZE=$SLURM_ARRAY_TASK_COUNT
+srun wsi-embed run --config embed.yaml
 code=$?
 [ "$code" -eq 75 ] && scontrol requeue "$SLURM_JOB_ID"
 exit "$code"
 ```
 
-`--signal=TERM@120` sends SIGTERM to the `srun` step 120 s before the time limit. The run writes what it has and exits with 75, and the requeued task resumes where it stopped.
+Submit it with `sbatch --array=0-<n-1> examples/slurm_array.sh embed.yaml`. The array must be 0-based and contiguous. `--signal=TERM@120` sends SIGTERM to the `srun` step 120 s before the time limit. The run writes what it has and exits with 75, and the requeued task resumes where it stopped. `--open-mode=append` keeps the log of each start.
