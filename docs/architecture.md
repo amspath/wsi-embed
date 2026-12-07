@@ -1,6 +1,6 @@
 # How wsi-embed is built
 
-A 3 minute tour. Read this before you touch the code. [plan.md](../plan.md) has the full design and [steps.md](../steps.md) has the build order and status.
+A 3 minute tour. Read this before you touch the code. [plan.md](https://github.com/amspath/wsi-embed/blob/main/plan.md) has the full design and [steps.md](https://github.com/amspath/wsi-embed/blob/main/steps.md) has the build order and status.
 
 ## What it does
 
@@ -33,7 +33,7 @@ Reading, tissue filtering and patching come from [wsi-patching](https://github.c
 
 **CLI**: `wsi-embed run --slides "data/*.svs" --encoders uni2-h virchow2 --out features/` calls `to_disk` once with all encoders. Every flag is an `EmbedConfig` field, and `--config embed.yaml` loads the same fields from YAML. `status`, `verify` and `inspect` read an output dir. The files are described in [format.md](format.md).
 
-**Oracle**: [tests/oracle.py](../tests/oracle.py) is a slow, plain CPU version of the whole path. The fast engine is tested against it. It stays for the life of the project.
+**Oracle**: [tests/oracle.py](https://github.com/amspath/wsi-embed/blob/main/tests/oracle.py) is a slow, plain CPU version of the whole path. The fast engine is tested against it. It stays for the life of the project.
 
 ## Data flow
 

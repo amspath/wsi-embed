@@ -32,3 +32,5 @@
 - `Embedder.timings` with `patching`, `preprocess`, `model:<encoder>` and `write` rows. `profile=True` adds a row per wsi-patching stage (`PatchExtractor`, `OtsuFilter`, ...) and prints them as a table at the end of a run. Needs `wsi-patching>=0.6.2`.
 - `Embedder(compile=True)` and `wsi-embed run --compile` run each encoder under `torch.compile` at its fixed batch shape, compiled during warmup. `cuda_graphs=True` (`--cuda-graphs`) also replays each forward pass as a CUDA graph.
 - Throughput benchmarks in `tests/benchmarks/` with results in `benchmarks/results/`: patches/s per preset and batch size, a multi-encoder group vs separate runs, and GPU busy % for a ViT-L at batch 512.
+- Docs site with mkdocs-material: quickstart, CLI reference, encoders, presets, format, resume and SLURM, and extending. `scripts/gen_docs.py` writes the presets table from the registry, and `scripts/check.sh` fails when it is out of date or the docs do not build.
+- Runnable examples in `examples/`: in-memory inference into a toy MIL head, a `to_disk` cohort, a custom encoder via `wrap()`, custom patching with ROIs, and a training loop over `FeatureDataset`.

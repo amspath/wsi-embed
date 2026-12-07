@@ -1,0 +1,32 @@
+site_name: wsi-embed
+site_description: Patch whole slide images and embed the patches with pathology foundation models.
+repo_url: https://github.com/amspath/wsi-embed
+edit_uri: edit/main/docs/
+theme:
+  name: material
+  features:
+    - content.code.copy
+    - navigation.sections
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle: {icon: material/brightness-4, name: Dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle: {icon: material/brightness-7, name: Light mode}
+markdown_extensions:
+  - admonition
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.highlight
+  - pymdownx.superfences
+nav:
+  - Home: index.md
+  - Quickstart: quickstart.md
+  - CLI reference: cli.md
+  - Encoders: encoders.md
+  - Presets: presets.md
+  - On-disk format: format.md
+  - Resume and SLURM: resume.md
+  - Extending: extending.md
+  - Architecture: architecture.md
