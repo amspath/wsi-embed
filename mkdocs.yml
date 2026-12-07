@@ -20,6 +20,7 @@ markdown_extensions:
   - toc: {permalink: true}
   - pymdownx.highlight
   - pymdownx.superfences
+  - pymdownx.snippets: {check_paths: true}
 nav:
   - Home: index.md
   - Quickstart: quickstart.md
@@ -30,3 +31,4 @@ nav:
   - Resume and SLURM: resume.md
   - Extending: extending.md
   - Architecture: architecture.md
+  - Contributing: contributing.md
