@@ -67,7 +67,7 @@ def repo_status(repo: str) -> str:
         auth_check(repo)
         status = "ok"
     except (GatedRepoError, RepositoryNotFoundError):
-        status = "no access"
+        status = f"no access, request it at https://huggingface.co/{repo}"
     except Exception:
         status = "unknown"
     try:
