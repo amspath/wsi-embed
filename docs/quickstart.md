@@ -86,7 +86,7 @@ print(emb.failed)  # wsi_id -> error, for slides that failed
 |---|---|---|
 | `device` | CUDA if available, else CPU | Where the models run. Patching runs on the GPU when the device is CUDA. |
 | `batch_size` | 256 | Model batch size, an int or a dict by encoder name. |
-| `precision` | `auto` | `auto` uses each preset's autocast. `fp32`, `fp16`, `bf16`, or `bf16-weights` for speed. |
+| `precision` | `auto` | `auto` uses each preset's autocast. `fp32`, `fp16`, `bf16`, `fp16-weights` or `bf16-weights`. See [precision](encoders.md#precision). |
 | `patching` | from the spec | A factory for your own wsi-patching pipeline. See [Patching and tissue](patching.md). |
 | `keep_meta` | `False` | Keep per-tile metadata columns from the pipeline. |
 | `progress` | `True` | Show a progress bar. |

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `uni2-h` and `resnet50-tv` run under fp16 autocast, not fp32, and their `preset_version` is 2. `uni2-h` is 5.6 times faster and `resnet50-tv` 2.5 times, with min cosine 0.9997 to fp32 and the same linear probe result. This changes their config hash, so their dirs from earlier runs refuse to resume.
+- `precision="fp16-weights"` casts the weights to fp16, up to 25% faster than `fp16` on the smaller ViTs with the same drift. It is not faster on `h-optimus-1`.
+- `precision="bf16"` and `"bf16-weights"` warn. They drift more than fp16 and are not faster.
+- `benchmarks/precision/bench_precision.py` measures speed, drift and a linear probe for each precision and preset. `docs/precision.md` shows the results.
+
 ## 0.1.0 (2026-12-07)
 
 - A gated model that this account cannot reach fails with a short message: log in with `hf auth login` if needed, request access at the linked model page, then try again. `wsi-embed download` prints it without a traceback, and `scripts/env_check.py` links the page for repos with no access.

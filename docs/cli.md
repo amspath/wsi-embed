@@ -25,7 +25,7 @@ Every flag is a field of `EmbedConfig`, so `--config embed.yaml` loads the same 
 | `--out` | `features` | Output dir. |
 | `--batch-size` | 256 | Model batch size. |
 | `--batch-sizes` | | Per-encoder batch size, as `name size` pairs. Overrides `--batch-size`. |
-| `--precision` | `auto` | `auto`, `fp32`, `fp16`, `bf16` or `bf16-weights`. Changes the config hash. |
+| `--precision` | `auto` | `auto`, `fp32`, `fp16`, `bf16`, `fp16-weights` or `bf16-weights`. Changes the config hash. |
 | `--compile` | off | Run each encoder under `torch.compile`. |
 | `--cuda-graphs` | off | Replay each forward pass as a CUDA graph. Implies `--compile`. |
 | `--dtype` | `float16` | `float16` or `float32` features on disk. Changes the config hash. |

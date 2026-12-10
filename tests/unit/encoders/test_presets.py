@@ -37,13 +37,13 @@ IMAGENET = ((0.485, 0.456, 0.406), (0.229, 0.224, 0.225))
 HOPTIMUS = ((0.707223, 0.578729, 0.703617), (0.211883, 0.230117, 0.177517))
 F16 = torch.float16
 PLAN_TABLE = {
-    "uni2-h": (256, 224, "bilinear", IMAGENET, 1536, None, ()),
+    "uni2-h": (256, 224, "bilinear", IMAGENET, 1536, F16, ()),
     "virchow2": (224, 224, "bicubic", IMAGENET, 2560, F16, ()),
     "virchow2-cls": (224, 224, "bicubic", IMAGENET, 1280, F16, ()),
     "h-optimus-1": (224, 224, "none", HOPTIMUS, 1536, F16, ()),
     "conch-v1.5": (512, 448, "bilinear", IMAGENET, 768, F16, ()),
     "pathryoshka-b": (224, 224, "bicubic", IMAGENET, 768, F16, (384, 192, 96, 48)),
-    "resnet50-tv": (256, 224, "bilinear", IMAGENET, 1024, None, ()),
+    "resnet50-tv": (256, 224, "bilinear", IMAGENET, 1024, F16, ()),
 }
 
 

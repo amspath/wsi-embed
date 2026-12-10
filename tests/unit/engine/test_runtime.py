@@ -27,11 +27,19 @@ def tiny() -> nn.Module:
         (BF16, "fp32", Plan(F32, None)),
         (None, "fp16", Plan(F32, F16)),
         (F16, "bf16", Plan(F32, BF16)),
+        (None, "fp16-weights", Plan(F16, None)),
         (F16, "bf16-weights", Plan(BF16, None)),
     ],
 )
+@pytest.mark.filterwarnings("ignore:precision=")
 def test_precision_table(spec_dtype, precision, plan):
     assert precision_plan(replace(SPEC, autocast_dtype=spec_dtype), precision) == plan
+
+
+@pytest.mark.parametrize("precision", ["bf16", "bf16-weights"])
+def test_bf16_warns(precision):
+    with pytest.warns(UserWarning, match="fp16"):
+        precision_plan(SPEC, precision)
 
 
 def test_unknown_precision():
@@ -39,7 +47,9 @@ def test_unknown_precision():
         precision_plan(SPEC, "int8")  # ty: ignore[invalid-argument-type]
 
 
-@pytest.mark.parametrize("plan,out", [(Plan(F32, None), F32), (Plan(F32, BF16), BF16), (Plan(BF16, None), BF16)])
+@pytest.mark.parametrize(
+    "plan,out", [(Plan(F32, None), F32), (Plan(F32, BF16), BF16), (Plan(F16, None), F16), (Plan(BF16, None), BF16)]
+)
 def test_forward_runs_the_plan(plan, out):
     device = torch.device("cpu")
     enc = prepare(wrap(tiny(), SPEC), device, plan)

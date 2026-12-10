@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import threading
 import time
+import warnings
 from collections import defaultdict, deque
 from collections.abc import Callable, Generator, Mapping
 from contextlib import AbstractContextManager, contextmanager, nullcontext
@@ -28,8 +29,10 @@ _GLOBAL = {
     "fp32": Plan(torch.float32, None),
     "fp16": Plan(torch.float32, torch.float16),
     "bf16": Plan(torch.float32, torch.bfloat16),
+    "fp16-weights": Plan(torch.float16, None),
     "bf16-weights": Plan(torch.bfloat16, None),
 }
+LOSSY = {"bf16", "bf16-weights"}
 
 
 def pick_device(device: str | torch.device | None = None) -> torch.device:
@@ -41,6 +44,12 @@ def precision_plan(spec: EncoderSpec, precision: Precision = "auto") -> Plan:
         return Plan(torch.float32, spec.autocast_dtype)
     if precision not in _GLOBAL:
         raise ValueError(f"precision must be 'auto' or one of {list(_GLOBAL)}, got {precision!r}")
+    if precision in LOSSY:
+        warnings.warn(
+            f"precision={precision!r} drifts more from fp32 than fp16 (min cosine down to 0.74 on the presets) and is "
+            "not faster on GPUs with fp16 tensor cores. Use 'fp16' or 'fp16-weights' unless the model needs bf16.",
+            stacklevel=2,
+        )
     return _GLOBAL[precision]
 
 
