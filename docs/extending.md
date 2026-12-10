@@ -44,7 +44,7 @@ Once the package is installed, `Embedder("my-model")` and `wsi-embed run --encod
 
 ## Custom patching
 
-By default the pipeline is built from the spec: read at `spec.mpp`, cut a grid of `spec.tile_size` tiles, then drop glass, background and pen marks. Any [wsi-patching](https://github.com/amspath/wsi-patching-pipeline) pipeline works instead. Pass a factory that takes the slide paths and returns an unsealed pipeline. wsi-embed adds its own sink.
+By default the pipeline is built from the spec: read at `spec.mpp`, plan a grid of `spec.tile_size` tiles, keep the tiles a tissue segmenter marks on a slide thumbnail, and read only those. Any [wsi-patching](https://github.com/amspath/wsi-patching-pipeline) pipeline works instead. Pass a factory that takes the slide paths and returns an unsealed pipeline. wsi-embed adds its own sink.
 
 ```python
 from wsi_patching import AttachROIs, PatchExtractor, RectROIfromXMLProvider, WSIGrid

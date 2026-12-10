@@ -148,15 +148,15 @@ The default pipeline is built from the spec:
 
 ```python
 WSIGrid(slides, resolution=spec.mpp, unit="mpp", fallback_mode="resample", use_gpu=True)
-  .then(PatchExtractor(tile_size=spec.tile_size, stride=spec.tile_size))
-  .then(LowContrastBackgroundFilter())
-  .then(OtsuFilter())
-  .then(PenArtifactFilter())
+  .then(TilePlanner(tile_size=spec.tile_size, stride=spec.tile_size))
+  .then(PlanTissueFilter())
+  .then(ReadWindowChunker())
+  .then(RegionReadAndBatch())
 ```
 
-`LowContrastBackgroundFilter` drops glass first. `OtsuFilter` alone keeps noisy glass, because it rescales each patch to its own range and finds tissue in the noise.
+`PlanTissueFilter` runs wsi-patching's tissue segmenter (`tissue_seg_v5`, a U-Net++ on a slide thumbnail, Apache 2.0) once per slide and keeps tiles at least half covered by its mask. It works on the tile plan, so background tiles are never read, and gives the same tiles and pixels as `TissueSegmentationFilter` after the read. There is no pen filter: `PenArtifactFilter` dropped a third of the tissue tiles on clean H&E and all of them on trichrome.
 
-The tissue filter is library-wide, not per model. It switches to the new GPU tissue selector once that lands in wsi-patching, which changes the config hash. Reading at a non-native mpp uses the wsi-patching default (Lanczos), recorded in `config.yaml`.
+The segmenter misses most tissue on some slides: IHC, and images with no glass in view. When its mask covers less than half of the stained area (HSV saturation above 0.05 on the same thumbnail), the filter warns and also keeps the stained area and every pixel at least 4 grey levels darker than the glass, so pale IHC tissue with little colour is kept too. The tissue filter is library-wide, not per model. Reading at a non-native mpp uses the wsi-patching default (Lanczos), recorded in `config.yaml`.
 
 Any wsi-patching pipeline works. Pass an unsealed pipeline factory and wsi-embed adds the sink:
 
@@ -165,7 +165,7 @@ emb = Embedder("uni2-h", patching=lambda slides: (
     WSIGrid(slides, resolution=0.5, unit="mpp", use_gpu=True)
     .then(AttachROIs(providers=[RectROIfromXMLProvider(xml_dir)]))
     .then(PatchExtractor(tile_size=256, stride=256))
-    .then(CellVitTissueClassifierFilter())
+    .then(TissueSegmentationFilter())
 ))
 ```
 
@@ -286,4 +286,4 @@ Benchmarks in `tests/benchmarks`:
 3. **M2** `to_disk` with the `(slide, encoder)` format and layout, HDF5 writer thread, JSONL manifest, resume, signal handling, `verify`, CLI, `FeatureDataset`. The on-disk format is frozen here.
 4. **M3** Presets with pinned revisions, parity tests, `download`, multi-encoder groups and their resume.
 5. **M4** Benchmarks, sharding at scale, `torch.compile` and CUDA graphs, docs.
-6. **Later** Patch tokens, slide-level encoders on top of `SlideEmbedding`, `shared_grid=`, zarr store, new GPU tissue selector as default, CI parity on a GPU runner.
+6. **Later** Patch tokens, slide-level encoders on top of `SlideEmbedding`, `shared_grid=`, zarr store, CI parity on a GPU runner.

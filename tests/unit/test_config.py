@@ -11,7 +11,7 @@ from wsi_embed.config import SPEC_IGNORED, EmbedConfig, config_hash, describe_pi
 from wsi_embed.encoders.presets.test_models import VIT_TINY_RANDOM as SPEC
 from wsi_embed.engine.embedder import default_pipeline
 
-GOLDEN = "86faf1f0fd6c07cd"
+GOLDEN = "dd8e360fa1636295"
 
 
 def patching(spec=SPEC, slides=("a.tif",), use_gpu=False):
@@ -53,12 +53,12 @@ def test_describe_pipeline_drops_paths_and_speed_knobs():
     desc = patching()
     assert [s["stage"] for s in desc] == [
         "WSIGrid",
-        "PatchExtractor",
-        "LowContrastBackgroundFilter",
-        "OtsuFilter",
-        "PenArtifactFilter",
+        "TilePlanner",
+        "PlanTissueFilter",
+        "ReadWindowChunker",
+        "RegionReadAndBatch",
     ]
-    assert desc[1]["tile_size"] == 64 and desc[1]["dtype"] == "uint8"
+    assert desc[1]["tile_size"] == 64 and desc[4]["dtype"] == "uint8"
     assert not {"slides", "use_gpu", "batch_size", "max_window_size"} & {k for s in desc for k in s}
 
 
