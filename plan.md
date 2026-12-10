@@ -150,7 +150,7 @@ The default pipeline is built from the spec:
 WSIGrid(slides, resolution=spec.mpp, unit="mpp", fallback_mode="resample", use_gpu=True)
   .then(TilePlanner(tile_size=spec.tile_size, stride=spec.tile_size))
   .then(PlanTissueFilter())
-  .then(ReadWindowChunker())
+  .then(ReadWindowChunker(max_window_size=5000 // spec.tile_size * spec.tile_size))
   .then(RegionReadAndBatch())
 ```
 
