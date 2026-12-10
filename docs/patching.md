@@ -110,6 +110,21 @@ Rules for `patching=`:
 
 See [examples/custom_patching_rois.py](https://github.com/amspath/wsi-embed/blob/main/examples/custom_patching_rois.py) for a runnable version.
 
+### Previews
+
+`preview` writes a PNG per slide during a run: kept tiles in green, dropped tiles in the color of the stage that dropped them, the tissue mask outlined in cyan, and a side panel with the counts. It uses wsi-patching's `SlidePreview` stage, added at the end of the pipeline.
+
+```python
+emb = Embedder(["uni2-h", "virchow2"], preview="previews/{group}/{slide_id}.png")
+emb.to_disk(slides, "features")
+```
+
+`{group}` is the group's encoder names joined by `+`. It must be in the path when the encoders form several groups, since each group reads the slides on its own grid. On the CLI, `--preview` writes to `<out>/previews/<group>/<slide_id>.png`.
+
+A preview costs about 0.5 s per slide on a patching worker, and each PNG is 1 to 1.5 MB. On three CMU slides with `resnet50-tv` a run was 4 to 8% slower, and with larger models it is mostly hidden. Previews do not change the features or the config hash, so you can turn them on to resume a run.
+
+To preview a cohort without a model, dry run the pipeline: `emb.pipeline(slides).dry_run(tune=False)` writes the same PNGs.
+
 ## Config hash and upgrades
 
 Every param of every stage that changes pixels goes into the config hash: mpp, tile size, the segmenter's thresholds and model file, the read window size, and so on. A run refuses to write into an output dir made with another hash. An upgrade of wsi-patching that changes a default changes the hash too. Pin your versions (`uv.lock` does this) for the length of a project.

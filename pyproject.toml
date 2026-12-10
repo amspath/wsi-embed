@@ -23,7 +23,7 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
 ]
 dependencies = [
-    "wsi-patching>=0.6.4",
+    "wsi-patching>=0.6.5",
     "torch",
     "segmentation-models-pytorch>=0.5",
     "timm",

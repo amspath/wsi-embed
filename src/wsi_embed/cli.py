@@ -62,6 +62,7 @@ def run_command(default: EmbedConfig):
             batch_size={n: cfg.batch_sizes.get(n, cfg.batch_size) for n in cfg.encoders},
             precision=cfg.precision,
             keep_meta=cfg.keep_meta,
+            preview=str(Path(cfg.out) / "previews" / "{group}" / "{slide_id}.png") if cfg.preview else None,
             progress=cfg.progress,
             profile=cfg.profile,
             compile=cfg.compile,
