@@ -25,6 +25,7 @@ classifiers = [
 dependencies = [
     "wsi-patching>=0.6.3",
     "torch",
+    "segmentation-models-pytorch>=0.5",
     "timm",
     "huggingface_hub",
     "h5py",
