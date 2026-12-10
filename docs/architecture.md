@@ -1,6 +1,6 @@
 # How wsi-embed is built
 
-A 3 minute tour. Read this before you touch the code. [plan.md](https://github.com/amspath/wsi-embed/blob/main/plan.md) has the full design and [steps.md](https://github.com/amspath/wsi-embed/blob/main/steps.md) has the build order and status.
+A 3 minute tour. Read this before you touch the code. [plan.md](https://github.com/amspath/wsi-embed/blob/v0.1.0/plan.md) has the design and [steps.md](https://github.com/amspath/wsi-embed/blob/v0.1.0/steps.md) the build order, as of v0.1.0.
 
 ## What it does
 

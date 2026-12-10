@@ -1,6 +1,6 @@
 # Plan traceability
 
-One row per concrete claim in [plan.md](https://github.com/amspath/wsi-embed/blob/main/plan.md), with the tests that prove it. Test ids are relative to `tests/`. A row with no test says `untested:` and why. `uv run python scripts/check_traceability.py` checks that every test named here exists.
+One row per concrete claim in [plan.md](https://github.com/amspath/wsi-embed/blob/v0.1.0/plan.md), with the tests that prove it. Test ids are relative to `tests/`. A row with no test says `untested:` and why. `uv run python scripts/check_traceability.py` checks that every test named here exists.
 
 The line numbers point at plan.md as of v0.1.0.
 

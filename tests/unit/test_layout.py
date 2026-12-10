@@ -1,4 +1,4 @@
-"""The package layout and public names from plan.md."""
+"""The package layout and public names."""
 
 import importlib
 

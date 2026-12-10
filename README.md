@@ -130,7 +130,7 @@ The docs are at [amspath.github.io/wsi-embed](https://amspath.github.io/wsi-embe
 - [Extending](https://amspath.github.io/wsi-embed/extending/): your own encoders and entry points.
 - [Architecture](https://amspath.github.io/wsi-embed/architecture/): a short tour of the code.
 
-[plan.md](https://github.com/amspath/wsi-embed/blob/main/plan.md) holds the design and [steps.md](https://github.com/amspath/wsi-embed/blob/main/steps.md) the build order and status.
+[plan.md](https://github.com/amspath/wsi-embed/blob/v0.1.0/plan.md) held the design and [steps.md](https://github.com/amspath/wsi-embed/blob/v0.1.0/steps.md) the build order up to v0.1.0.
 
 ## License
 

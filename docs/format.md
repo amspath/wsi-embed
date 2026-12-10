@@ -1,6 +1,6 @@
 # On-disk format
 
-This is the format `Embedder.to_disk()` and `wsi-embed run` write. It is frozen. [tests/data/golden/](https://github.com/amspath/wsi-embed/tree/main/tests/data/golden) holds a small example, and [tests/integration/test_format_freeze.py](https://github.com/amspath/wsi-embed/blob/main/tests/integration/test_format_freeze.py) checks that the current code reads it and writes it again. A change to the format needs a new golden dir, a deviation entry in `steps.md` and a CHANGELOG entry.
+This is the format `Embedder.to_disk()` and `wsi-embed run` write. It is frozen. [tests/data/golden/](https://github.com/amspath/wsi-embed/tree/main/tests/data/golden) holds a small example, and [tests/integration/test_format_freeze.py](https://github.com/amspath/wsi-embed/blob/main/tests/integration/test_format_freeze.py) checks that the current code reads it and writes it again. A change to the format needs a new golden dir and a CHANGELOG entry.
 
 ## Layout
 
