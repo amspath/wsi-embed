@@ -78,7 +78,7 @@ split-on-trailing-comma = false
 "tests/**/*.py" = ["E402"]
 
 [tool.ty.src]
-exclude = ["examples", ".upstream", ".claude", "benchmarks/trident"]
+exclude = ["examples", ".upstream", ".claude", "benchmarks/trident", "benchmarks/precision"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]
