@@ -31,6 +31,7 @@ Every flag is a field of `EmbedConfig`, so `--config embed.yaml` loads the same 
 | `--dtype` | `float16` | `float16` or `float32` features on disk. Changes the config hash. |
 | `--compression` | `none` | `none` or `lzf`. |
 | `--keep-meta` | off | Store per-tile metadata columns. |
+| `--preview` | off | Write a PNG per slide of what was patched to `<out>/previews/<group>/`. See [Patching and tissue](patching.md#previews). |
 | `--shard` | from env | `i/n`. Without it, from `RANK` and `WORLD_SIZE` or the SLURM task, else `0/1`. See [Sharding](resume.md#sharding). |
 | `--retry-failed` | off | Run slides the manifest lists as failed again. |
 | `--num-workers` | 4 | Slides read at once. |

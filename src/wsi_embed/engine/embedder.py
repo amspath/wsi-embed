@@ -21,7 +21,7 @@ import yaml
 from huggingface_hub import is_offline_mode
 from torch import Tensor
 from tqdm.auto import tqdm
-from wsi_patching import PlanTissueFilter, WSIGrid
+from wsi_patching import PlanTissueFilter, SlidePreview, WSIGrid
 from wsi_patching.core.chunking_and_batching import ReadWindowChunker, RegionReadAndBatch, TilePlanner
 from wsi_patching.core.pipeline import Pipeline
 from wsi_patching.core.types.types import CollatedPatchBatch
@@ -195,6 +195,10 @@ class Embedder:
     `patching` (waiting for patch batches), `preprocess`, `model:<encoder>`, `write`, and with `profile` any stage
     rows the wsi-patching profiler reports. With `profile`, the table is printed at the end of each run.
     `verbosity_level` is the wsi-patching log level.
+
+    `preview` is a path template such as `"previews/{group}/{slide_id}.png"`. When set, each read pass writes a PNG
+    per slide of the tiles kept and dropped. `{group}` is the group's encoder names joined by `+`, and it must be in
+    the path when there are several groups. Previews do not change the config hash.
     """
 
     def __init__(
@@ -206,6 +210,7 @@ class Embedder:
         precision: Precision = "auto",
         patching: PatchingFactory | None = None,
         keep_meta: bool = False,
+        preview: str | None = None,
         progress: bool = True,
         profile: bool = False,
         compile: bool = False,
@@ -233,7 +238,10 @@ class Embedder:
         self.models = {n: compiled(e, cuda_graphs) if self.compile else e for n, e in self.encoders.items()}
         self._warmup_calls = 3 if cuda_graphs else 1
         self.groups = [list(self.encoders)] if patching else group_by_patching(e.spec for e in loaded)
+        if preview and len(self.groups) > 1 and "{group}" not in preview:
+            raise ValueError(f"preview needs {{group}} in the path with {len(self.groups)} groups, got {preview!r}")
         self.patching, self.keep_meta, self.progress, self.profile = patching, keep_meta, progress, profile
+        self.preview = preview
         self.verbosity_level = verbosity_level
         self.failed: dict[str, str] = {}
         self.timings: dict[str, tuple[float, int]] = {}
@@ -382,13 +390,14 @@ class Embedder:
     def _pipeline(self, slides: list[str], names: Sequence[str]) -> Pipeline:
         specs = [self.encoders[k].spec for k in names]
         if self.patching is None:
-            return default_pipeline(slides, specs[0], use_gpu=self.device.type == "cuda")
-        pipe = self.patching(slides)
-        if pipe.writer is not None:
-            raise ValueError("patching must return a pipeline without a writer. wsi-embed adds its own.")
-        for s in specs:
-            check_patching(pipe, s)
-        return pipe
+            pipe = default_pipeline(slides, specs[0], use_gpu=self.device.type == "cuda")
+        else:
+            pipe = self.patching(slides)
+            if pipe.writer is not None:
+                raise ValueError("patching must return a pipeline without a writer. wsi-embed adds its own.")
+            for s in specs:
+                check_patching(pipe, s)
+        return pipe.then(SlidePreview(self.preview.replace("{group}", "+".join(names)))) if self.preview else pipe
 
     def _place(self, g: int) -> None:
         """Group `g` on the device and warm, every other encoder on the CPU."""

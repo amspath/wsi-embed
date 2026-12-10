@@ -88,6 +88,7 @@ print(emb.failed)  # wsi_id -> error, for slides that failed
 | `precision` | `auto` | `auto` uses each preset's autocast. `fp32`, `fp16`, `bf16`, `fp16-weights` or `bf16-weights`. See [precision](encoders.md#precision). |
 | `patching` | from the spec | A factory for your own wsi-patching pipeline. See [Patching and tissue](patching.md). |
 | `keep_meta` | `False` | Keep per-tile metadata columns from the pipeline. |
+| `preview` | `None` | Path template with `{slide_id}` and `{group}` for a PNG per slide of what was patched. See [Patching and tissue](patching.md#previews). |
 | `progress` | `True` | Show a progress bar. |
 | `profile` | `False` | Print a table of time per stage at the end of a run. |
 | `compile` | `False` | Run each encoder under `torch.compile`. |

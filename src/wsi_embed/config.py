@@ -15,6 +15,7 @@ from wsi_embed.encoders.spec import EncoderSpec
 Precision = Literal["auto", "fp32", "fp16", "bf16", "fp16-weights", "bf16-weights"]
 SPEC_IGNORED = ("license", "gated", "sources")
 STAGE_IGNORED = frozenset({"slides", "use_gpu", "batch_size"})
+PASSIVE_STAGES = frozenset({"SlidePreview"})
 
 
 @dataclass
@@ -33,6 +34,8 @@ class EmbedConfig:
     dtype: Literal["float16", "float32"] = "float16"
     compression: Literal["none", "lzf"] = "none"
     keep_meta: bool = False
+    preview: bool = False
+    """Write a PNG per slide and patching group of what was patched to `<out>/previews/<group>/`."""
     shard: str | None = None
     """`i/n`, or None to read it from the environment: RANK and WORLD_SIZE, or the SLURM task."""
     retry_failed: bool = False
@@ -79,7 +82,8 @@ def parse_shard(shard: str | tuple[int, int] | None = None) -> tuple[int, int]:
 
 
 def describe_pipeline(pipeline: Any) -> list[dict[str, Any]]:
-    """Stages of a wsi-patching pipeline and the params that change pixels. Paths and speed knobs are left out."""
+    """Stages of a wsi-patching pipeline and the params that change pixels. Paths, speed knobs and stages that only
+    observe, such as `SlidePreview`, are left out."""
 
     def keep(v: Any) -> bool:
         return isinstance(v, (int, float, str, bool, type(None), type)) or (
@@ -97,6 +101,7 @@ def describe_pipeline(pipeline: Any) -> list[dict[str, Any]]:
             if not k.startswith("_") and k not in STAGE_IGNORED and keep(v)
         }
         for s in pipeline.stages
+        if type(s).__name__ not in PASSIVE_STAGES
     ]
 
 
