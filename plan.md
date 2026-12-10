@@ -156,7 +156,7 @@ WSIGrid(slides, resolution=spec.mpp, unit="mpp", fallback_mode="resample", use_g
 
 `PlanTissueFilter` runs wsi-patching's tissue segmenter (`tissue_seg_v5`, a U-Net++ on a slide thumbnail, Apache 2.0) once per slide and keeps tiles at least half covered by its mask. It works on the tile plan, so background tiles are never read, and gives the same tiles and pixels as `TissueSegmentationFilter` after the read. There is no pen filter: `PenArtifactFilter` dropped a third of the tissue tiles on clean H&E and all of them on trichrome.
 
-The segmenter misses most tissue on some slides: IHC, and images with no glass in view. When its mask covers less than half of the stained area (HSV saturation above 0.05 on the same thumbnail), the filter warns and keeps the union of both masks. The tissue filter is library-wide, not per model. Reading at a non-native mpp uses the wsi-patching default (Lanczos), recorded in `config.yaml`.
+The segmenter misses most tissue on some slides: IHC, and images with no glass in view. When its mask covers less than half of the stained area (HSV saturation above 0.05 on the same thumbnail), the filter warns and also keeps the stained area and every pixel at least 4 grey levels darker than the glass, so pale IHC tissue with little colour is kept too. The tissue filter is library-wide, not per model. Reading at a non-native mpp uses the wsi-patching default (Lanczos), recorded in `config.yaml`.
 
 Any wsi-patching pipeline works. Pass an unsealed pipeline factory and wsi-embed adds the sink:
 

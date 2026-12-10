@@ -25,11 +25,18 @@ def colour_mask(thumbnail: np.ndarray, size: tuple[int, int], min_saturation: fl
     return (hi - x.min(-1)) > min_saturation * np.maximum(hi, 1)
 
 
+def dark_mask(thumbnail: np.ndarray, size: tuple[int, int], margin: int = 4) -> np.ndarray:
+    """(H, W) bool at `size`: pixels `margin` grey levels darker than the glass (the commonest bright level)."""
+    g = np.asarray(Image.fromarray(thumbnail[..., :3]).resize(size, Image.Resampling.BILINEAR).convert("L"))
+    return g < 128 + np.argmax(np.bincount(g.ravel(), minlength=256)[128:255]) - margin
+
+
 class PlanTissueFilter(Stage):
     """`TissueSegmentationFilter` on the tile plan: same mask and threshold, but it drops tiles before they are read.
 
     The segmenter misses most tissue on some slides, such as IHC or images with no glass in view. When its mask covers
-    less than `min_coverage` of the stained area, the stage warns and keeps the union of both masks.
+    less than `min_coverage` of the stained area, the stage warns and also keeps the stained area and everything darker
+    than the glass, which catches pale IHC tissue with little colour.
     """
 
     def __init__(
@@ -62,10 +69,10 @@ class PlanTissueFilter(Stage):
             return seg
         warnings.warn(
             f"tissue segmenter covers {seg.mean():.1%} of {path}, but {stained.mean():.1%} is stained; "
-            "keeping both masks",
+            "adding stained and dark areas",
             stacklevel=2,
         )
-        return seg | stained
+        return seg | stained | dark_mask(thumbnail, seg.shape[::-1])
 
     def __call__(self, it: Iterable[TilePlan]) -> Iterable[TilePlan]:
         tile = int(self.ctx["tile_size"])
