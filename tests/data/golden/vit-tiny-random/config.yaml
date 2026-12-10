@@ -1,5 +1,5 @@
 encoder: vit-tiny-random
-config_hash: dd8e360fa1636295
+config_hash: 07ddab0b7fb5950e
 precision: auto
 dtype: float16
 compression: none
@@ -52,6 +52,7 @@ patching:
   model_file_path: assets/models/tissue_seg_v5.pt
   thumbnail_min_side: 1024
 - stage: ReadWindowChunker
+  max_window_size: 4992
 - stage: RegionReadAndBatch
   dtype: uint8
   roi_edge_policy: use_wsi_edge_policy

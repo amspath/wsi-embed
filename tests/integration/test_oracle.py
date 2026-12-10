@@ -1,9 +1,10 @@
 """The CPU oracle agrees with the patching dry run."""
 
 import numpy as np
-from conftest import SIZE, write_slide
+from conftest import SIZE, tissue_image, write_slide
 from oracle import oracle
-from wsi_patching import OtsuFilter, PatchExtractor, WSIGrid
+from wsi_patching import NumpyStreamWriter, OtsuFilter, PatchExtractor, WSIGrid
+from wsi_patching.core.chunking_and_batching import ReadWindowChunker
 
 from wsi_embed import load_encoder
 from wsi_embed.engine.embedder import default_pipeline
@@ -39,3 +40,17 @@ def test_default_drops_noisy_glass_that_otsu_keeps(tmp_path):
     )
     assert dry_run_count(otsu) > 0
     assert dry_run_count(default_pipeline([slide], load_encoder("vit-tiny-random").spec, use_gpu=False)) == 0
+
+
+def test_window_size_changes_resampled_patches(tmp_path):
+    slide = write_slide(tmp_path / "s.tif", tissue_image(0), mpp=0.499)
+
+    def patches(mws):
+        pipe = default_pipeline([slide], load_encoder("vit-tiny-random").spec, use_gpu=False)
+        pipe.stages[3] = ReadWindowChunker(max_window_size=mws)
+        stream = pipe.to(NumpyStreamWriter(layout="NHWC")).stream()
+        return {tuple(c): im for _, ims, cs, _ in stream for im, c in zip(ims, np.asarray(cs))}
+
+    a, b = patches(4992), patches(128)
+    assert a.keys() == b.keys()
+    assert any(not np.array_equal(a[k], b[k]) for k in a)

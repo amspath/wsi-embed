@@ -80,11 +80,12 @@ def default_pipeline(slides: Sequence[str], spec: EncoderSpec, use_gpu: bool = T
 
     The tissue mask comes from a thumbnail, so background tiles are dropped from the plan and never read.
     """
+    t = spec.tile_size
     return (
         WSIGrid(list(slides), resolution=spec.mpp, unit="mpp", fallback_mode="resample", use_gpu=use_gpu)
-        .then(TilePlanner(tile_size=spec.tile_size, stride=spec.tile_size))
+        .then(TilePlanner(tile_size=t, stride=t))
         .then(PlanTissueFilter())
-        .then(ReadWindowChunker())
+        .then(ReadWindowChunker(max_window_size=5000 // t * t))
         .then(RegionReadAndBatch())
     )
 
