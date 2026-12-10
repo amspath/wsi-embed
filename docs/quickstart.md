@@ -2,20 +2,35 @@
 
 ## A cohort to disk
 
-Put the `to_disk` call in a script, `embed.py`:
+Embed a cohort with two encoders and the default patching, written out. Put the `to_disk` call in a script, `embed.py`:
 
 ```python
 from glob import glob
 
+from wsi_patching import ReadWindowChunker, RegionReadAndBatch, TilePlanner, WSIGrid
+
 from wsi_embed import Embedder
+from wsi_embed.engine.tissue import PlanTissueFilter
 
 slides = sorted(glob("/data/cohort/*.svs"))
 
-emb = Embedder(["virchow2", "h-optimus-1"])
+
+def patching(paths):
+    return (
+        WSIGrid(paths, resolution=0.5, unit="mpp", fallback_mode="resample", use_gpu=True)
+        .then(TilePlanner(tile_size=224, stride=224))
+        .then(PlanTissueFilter())
+        .then(ReadWindowChunker(max_window_size=4928))
+        .then(RegionReadAndBatch())
+    )
+
+
+# This is the default pipeline. Omit patching= to get the same result.
+emb = Embedder(["virchow2", "h-optimus-1"], patching=patching)
 emb.to_disk(slides, "/scratch/features", num_workers=8)
 ```
 
-Each encoder reads the slide at its preset's mpp and tile size, and keeps the tiles that a tissue segmenter marks on a thumbnail. Background is never read. To check what is kept, or to use ROIs or your own filter, see [Patching and tissue](patching.md).
+`patching` reads at 0.5 mpp in 224 px tiles, as both presets do, and keeps the tiles the tissue segmenter marks on a thumbnail. Background is never read. It takes any [wsi-patching](https://github.com/amspath/wsi-patching-pipeline) pipeline. Without `patching=`, each encoder builds this pipeline from its own preset. To check what is kept, or to use ROIs or your own filter, see [Patching and tissue](patching.md).
 
 This writes one HDF5 file per slide and encoder, under `/scratch/features/<encoder>/h5/`.
 

@@ -21,6 +21,38 @@ Python 3.11 or newer. The `gpu` extra adds cupy for CUDA 12, so patching runs on
 
 On Helios, start with the [Helios guide](helios.md).
 
+## Example
+
+Embed a cohort to disk with two encoders and the default patching, written out:
+
+```python
+from glob import glob
+
+from wsi_patching import ReadWindowChunker, RegionReadAndBatch, TilePlanner, WSIGrid
+
+from wsi_embed import Embedder
+from wsi_embed.engine.tissue import PlanTissueFilter
+
+slides = sorted(glob("/data/cohort/*.svs"))
+
+
+def patching(paths):
+    return (
+        WSIGrid(paths, resolution=0.5, unit="mpp", fallback_mode="resample", use_gpu=True)
+        .then(TilePlanner(tile_size=224, stride=224))
+        .then(PlanTissueFilter())
+        .then(ReadWindowChunker(max_window_size=4928))
+        .then(RegionReadAndBatch())
+    )
+
+
+# This is the default pipeline. Omit patching= to get the same result.
+emb = Embedder(["virchow2", "h-optimus-1"], patching=patching)
+emb.to_disk(slides, "/scratch/features", num_workers=8)
+```
+
+See the [Quickstart](quickstart.md) to run it on SLURM or a local GPU, and [Patching and tissue](patching.md) to change the pipeline.
+
 ## Where to go next
 
 - [Helios guide](helios.md): from zero to features on Helios, step by step.
