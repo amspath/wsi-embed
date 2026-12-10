@@ -12,7 +12,7 @@ Install [uv](https://docs.astral.sh/uv/) if you do not have it:
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-Make a project and add wsi-embed. It is not on PyPI yet, so install it from GitHub:
+Make a project and add wsi-embed from PyPI:
 
 ```bash
 mkdir my-embedding && cd my-embedding
@@ -23,10 +23,10 @@ uv init --bare
 ```
 
 ```bash
-uv add "wsi-embed[gpu] @ git+https://github.com/amspath/wsi-embed"
+uv add "wsi-embed[gpu]"
 ```
 
-`uv.lock` pins the exact commit, so the whole run uses one version. Commit `pyproject.toml` and `uv.lock` with your scripts. Run `uv lock --upgrade-package wsi-embed` to move to a newer commit, but not in the middle of a cohort: a new version can change the config hash, and then a run refuses to write into the old output dir.
+`uv.lock` pins the exact version, so the whole run uses one version. Commit `pyproject.toml` and `uv.lock` with your scripts. Run `uv lock --upgrade-package wsi-embed` to move to a newer version, but not in the middle of a cohort: a new version can change the config hash, and then a run refuses to write into the old output dir.
 
 Add to your shell profile, so `submit` knows the cluster:
 
