@@ -32,7 +32,7 @@ Writers write each file to a temp name next to it, then rename it. A temp h5 is 
 |---|---|---|
 | `encoder` | str | Encoder name, same as the dir name. |
 | `config_hash` | str | 16 hex chars. Hash of `spec` (without `license`, `gated` and `sources`), `patching`, `precision` and `dtype`. A run with another hash refuses to write into this dir. |
-| `precision` | str | `auto`, `fp32`, `fp16`, `bf16` or `bf16-weights`. |
+| `precision` | str | `auto`, `fp32`, `fp16`, `bf16`, `fp16-weights` or `bf16-weights`. |
 | `dtype` | str | `float16` or `float32`, the dtype of `features`. |
 | `compression` | str | `none` or `lzf`, for every dataset in the h5 files. |
 | `batch_size` | int | Model batch size. Does not change the features. |

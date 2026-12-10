@@ -18,9 +18,10 @@ UNI2_H = EncoderSpec(
     center_crop=False,
     mean=IMAGENET[0],
     std=IMAGENET[1],
-    autocast_dtype=None,
+    autocast_dtype=torch.float16,
     hub_repo="MahmoodLab/UNI2-h",
     hub_revision="d517a8dd47902dd7c308b3c36f63bce47e7b9a43",
+    preset_version=2,
     license="CC-BY-NC-ND-4.0",
     gated=True,
     sources={
@@ -32,7 +33,7 @@ UNI2_H = EncoderSpec(
         "center_crop": "card",
         "mean": "card",
         "std": "card",
-        "autocast_dtype": "card",
+        "autocast_dtype": "wsi-embed",
     },
 )
 CARD_KWARGS: dict[str, Any] = dict(

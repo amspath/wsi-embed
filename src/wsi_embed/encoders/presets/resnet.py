@@ -1,5 +1,6 @@
 """`resnet50-tv`: torchvision's ImageNet ResNet50, cut after layer3 and average pooled, as in TRIDENT."""
 
+import torch
 from torch import nn
 
 from wsi_embed.encoders.registry import register_encoder, timm_hub
@@ -15,9 +16,10 @@ RESNET50_TV = EncoderSpec(
     center_crop=False,
     mean=IMAGENET[0],
     std=IMAGENET[1],
-    autocast_dtype=None,
+    autocast_dtype=torch.float16,
     hub_repo="timm/resnet50.tv_in1k",
     hub_revision="78f3ecfdb38e06d9b8397f662e7ab8fee96026fa",
+    preset_version=2,
     license="BSD-3-Clause",
     sources={
         "embed_dim": "trident",
@@ -28,7 +30,7 @@ RESNET50_TV = EncoderSpec(
         "center_crop": "wsi-embed",
         "mean": "card",
         "std": "card",
-        "autocast_dtype": "trident",
+        "autocast_dtype": "wsi-embed",
     },
 )
 

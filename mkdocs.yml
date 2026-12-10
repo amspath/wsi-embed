@@ -27,6 +27,7 @@ nav:
   - CLI reference: cli.md
   - Encoders: encoders.md
   - Presets: presets.md
+  - Precision benchmark: precision.md
   - On-disk format: format.md
   - Resume and SLURM: resume.md
   - Extending: extending.md

@@ -78,7 +78,7 @@ The line numbers point at plan.md as of v0.1.0.
 |---|---|---|---|
 | 39 | 124 | Each preset copies its reference setup, and each field records its source. | `unit/encoders/test_presets.py::test_preset_is_pinned_with_full_sources`, `integration/test_cli.py::test_list_encoders_verbose` |
 | 40 | 124 | Where no source gives an mpp, the default is 0.5 mpp. | `unit/encoders/test_presets.py::test_preset_matches_plan_table` |
-| 41 | 128 | `uni2-h`: 256 px, 224 bilinear, ImageNet, 1536 CLS, no autocast. | `unit/encoders/test_presets.py::test_preset_matches_plan_table`, `parity/test_uni2_h.py::test_uni2_h_parity` |
+| 41 | 128 | `uni2-h`: 256 px, 224 bilinear, ImageNet, 1536 CLS, no autocast. fp16 since `preset_version` 2, see the steps.md deviation log. | `unit/encoders/test_presets.py::test_preset_matches_plan_table`, `parity/test_uni2_h.py::test_uni2_h_parity` |
 | 42 | 129 | `virchow2`: 224 px, 224 bicubic, ImageNet, 2560 CLS + mean of patch tokens, fp16. | `unit/encoders/test_presets.py::test_preset_matches_plan_table`, `parity/test_virchow2.py::test_virchow2_parity` |
 | 43 | 130 | `virchow2-cls`: as `virchow2`, 1280 CLS. | `unit/encoders/test_presets.py::test_preset_matches_plan_table`, `parity/test_virchow2.py::test_virchow2_parity`, `parity/test_virchow2.py::test_cls_variant_is_first_half` |
 | 44 | 131 | `h-optimus-1`: 224 px, no resize, its own mean and std, 1536 CLS, fp16, no Bioptimus SDK. | `unit/encoders/test_presets.py::test_preset_matches_plan_table`, `parity/test_h_optimus_1.py::test_h_optimus_1_parity` |

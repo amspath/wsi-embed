@@ -1,0 +1,87 @@
+{
+  "name": "precision-conch-v1.5",
+  "date": "2026-12-10T10:55:20",
+  "host": {
+    "node": "CZC5307PN8",
+    "cpu": "Intel(R) Xeon(R) w5-2445",
+    "cpus": 20,
+    "gpu": "NVIDIA RTX 4000 Ada Generation",
+    "gpu_memory_gb": 20.0,
+    "cuda": "13.2",
+    "python": "3.14.3"
+  },
+  "versions": {
+    "wsi-embed": "0.0.1.dev71+gf27deb24e",
+    "wsi-patching": "0.6.3",
+    "torch": "2.15.0",
+    "timm": "1.0.31"
+  },
+  "results": {
+    "preset": "conch-v1.5",
+    "batch_size": 64,
+    "tiles_per_fold": 1500,
+    "precisions": {
+      "fp32": {
+        "patches_per_s": 7.2,
+        "nonfinite": 0,
+        "cos_min": 1.0,
+        "cos_p01": 1.0,
+        "cos_mean": 1.0,
+        "probe_bacc": 0.5885,
+        "fp32_probe_bacc": 0.5885,
+        "fp32_probe_agreement": 1.0
+      },
+      "tf32": {
+        "patches_per_s": 13.1,
+        "nonfinite": 0,
+        "cos_min": 0.999976,
+        "cos_p01": 0.999998,
+        "cos_mean": 1.0,
+        "probe_bacc": 0.5879,
+        "fp32_probe_bacc": 0.59,
+        "fp32_probe_agreement": 0.9993
+      },
+      "fp16": {
+        "patches_per_s": 25.4,
+        "nonfinite": 0,
+        "cos_min": 0.999973,
+        "cos_p01": 0.999997,
+        "cos_mean": 1.0,
+        "probe_bacc": 0.5871,
+        "fp32_probe_bacc": 0.5885,
+        "fp32_probe_agreement": 0.9987
+      },
+      "bf16": {
+        "patches_per_s": 25.8,
+        "nonfinite": 0,
+        "cos_min": 0.996106,
+        "cos_p01": 0.999555,
+        "cos_mean": 0.999965,
+        "probe_bacc": 0.5913,
+        "fp32_probe_bacc": 0.5891,
+        "fp32_probe_agreement": 0.994
+      },
+      "fp16-weights": {
+        "patches_per_s": 30.2,
+        "nonfinite": 0,
+        "cos_min": 0.999973,
+        "cos_p01": 0.999997,
+        "cos_mean": 1.0,
+        "probe_bacc": 0.5887,
+        "fp32_probe_bacc": 0.5885,
+        "fp32_probe_agreement": 1.0
+      },
+      "bf16-weights": {
+        "patches_per_s": 31.2,
+        "nonfinite": 0,
+        "cos_min": 0.994281,
+        "cos_p01": 0.999542,
+        "cos_mean": 0.999947,
+        "probe_bacc": 0.5843,
+        "fp32_probe_bacc": 0.5859,
+        "fp32_probe_agreement": 0.992
+      }
+    },
+    "fp32_max_activation": 132.4
+  }
+}

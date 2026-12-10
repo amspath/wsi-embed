@@ -59,4 +59,17 @@ All encoders of a group sit on the GPU together, each with its own batch size. A
 
 ## Precision
 
-Each preset runs under the autocast its reference setup uses, with fp32 weights. `precision=` overrides this for every encoder: `fp32`, `fp16`, `bf16`, or `bf16-weights`, which also casts the weights for speed. Precision changes the config hash.
+Each preset runs under fp16 autocast with fp32 weights. `precision=` overrides this for every encoder. Precision changes the config hash.
+
+| `precision` | Weights | Forward | Use |
+|---|---|---|---|
+| `fp32` | fp32 | fp32 | Exact, 3 to 6 times slower than `fp16`. |
+| `fp16` | fp32 | fp16 autocast | The preset default. |
+| `fp16-weights` | fp16 | fp16 | Up to 25% faster than `fp16` on the smaller ViTs, not on `h-optimus-1`. Same drift. |
+| `bf16` | fp32 | bf16 autocast | Warns. |
+| `bf16-weights` | bf16 | bf16 | Warns. |
+
+Measured on PanNuke tiles against fp32 features, for every preset. [Precision benchmark](precision.md) has the full results:
+
+- `fp16` and `fp16-weights` keep a min cosine of 0.9995 or more, and a linear probe on tissue type does not change.
+- `bf16` and `bf16-weights` are no faster than fp16. A100, H100 and Ada GPUs have the same tensor core rate for both. bf16 has 3 fewer mantissa bits, so it drifts more: min cosine down to 0.91 (`bf16`) and 0.74 (`bf16-weights`) on `pathryoshka-b`. Its wider range is not needed: the largest fp32 activation of any preset is far below the fp16 limit of 65504, and no fp16 feature was inf or NaN.

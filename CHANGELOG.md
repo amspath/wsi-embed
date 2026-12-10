@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `uni2-h` and `resnet50-tv` run under fp16 autocast, not fp32, and their `preset_version` is 2. `uni2-h` is 5.6 times faster and `resnet50-tv` 2.5 times, with min cosine 0.9997 to fp32 and the same linear probe result. This changes their config hash, so their dirs from earlier runs refuse to resume.
+- `precision="fp16-weights"` casts the weights to fp16, up to 25% faster than `fp16` on the smaller ViTs with the same drift. It is not faster on `h-optimus-1`.
+- `precision="bf16"` and `"bf16-weights"` warn. They drift more than fp16 and are not faster.
+- `benchmarks/precision/bench_precision.py` measures speed, drift and a linear probe for each precision and preset. `docs/precision.md` shows the results.
+
 ## 0.1.0 (2026-12-07)
 
 - The config hash covers `max_window_size`, and the default pipeline sets it to `(5000 // tile_size) * tile_size`. When a slide is resampled to the spec mpp, tile pixels depend on where read windows start. This changes the config hash, so dirs from earlier runs refuse to resume. Features from the default pipeline do not change.
