@@ -21,7 +21,9 @@ Reading, tissue filtering and patching come from [wsi-patching](https://github.c
 
 **Registry**: encoders have names. `load_encoder("uni2-h")` builds a preset. `load_encoder("hf-hub:org/model", spec=...)` builds any timm hub model. `@register_encoder("name")` adds your own, and other packages can add theirs through the `wsi_embed.encoders` entry point. Variants get their own names (`virchow2`, `virchow2-cls`), so a name always identifies the features.
 
-**Patching pipeline**: a wsi-patching pipeline. By default it is built from the spec: read at `spec.mpp`, plan a grid of `spec.tile_size` tiles, keep the tiles a tissue segmenter marks on a slide thumbnail, then read only those. You can pass your own pipeline instead.
+**Patching pipeline**: a wsi-patching pipeline. By default it is built from the spec (`default_pipeline` in `engine/embedder.py`): read at `spec.mpp`, plan a grid of `spec.tile_size` tiles, keep the tiles a tissue segmenter marks on a slide thumbnail, then read only those. You can pass your own pipeline instead. See [Patching and tissue](patching.md).
+
+**`PlanTissueFilter`** (`engine/tissue.py`): a wsi-patching `Stage` on the tile plan. It runs wsi-patching's segmenter once per slide on a thumbnail, and drops tiles less than half covered by the mask. When the mask covers less than half of the stained area, it warns and adds the stained and dark areas. Because it works on the plan, background tiles are never read.
 
 **Config hash**: a short hash of everything that changes the numbers on disk. That is the spec (minus license and sources), the patching pipeline, precision and output dtype. Batch size, workers and paths do not count. A run refuses to write into an output folder made with a different hash.
 
@@ -38,7 +40,7 @@ Reading, tissue filtering and patching come from [wsi-patching](https://github.c
 ## Data flow
 
 ```
-slides -> wsi-patching producers (one thread and one CUDA stream per slide: read, upload, filter)
+slides -> wsi-patching producers (one thread and one CUDA stream per slide: plan tiles, drop background, read, upload)
        -> queue of patch batches, each with a ready event
 consumer thread (one):
        -> sink: make the model stream wait on the ready event, rebatch to a fixed size across slides
@@ -49,6 +51,27 @@ consumer thread (one):
 The producers and the model each run on their own CUDA stream, so patching keeps its speed while the model uses the GPU. The handoff is a GPU-side wait on each batch's ready event, so the consumer thread never blocks on patching. The sink and the batcher are one stage in the consumer thread. They are separate modules only so the batching logic can be tested without slides.
 
 Only one thread calls the models, always with the same batch size. That keeps the GPU busy and makes `torch.compile` work. `compile=True` compiles each encoder once, at its batch shape, during warmup. The last batch is padded, so nothing recompiles. `cuda_graphs=True` also records the forward pass as a CUDA graph and copies each output, since the next replay overwrites it.
+
+## Where the code is
+
+| Module | What it holds |
+|---|---|
+| `engine/embedder.py` | `Embedder`, `SlideEmbedding`, `default_pipeline`, grouping, `to_disk`. |
+| `engine/tissue.py` | `PlanTissueFilter` and its fallback masks. |
+| `engine/sink.py` | The wsi-patching sink that hands batches and slide events to the consumer. |
+| `engine/batcher.py` | Fixed-size batches across slides, and per-slide reassembly. |
+| `engine/runtime.py` | Device pick, precision plans, `torch.compile`, warmup, async device-to-host copies, timings. |
+| `engine/signals.py` | SIGTERM and SIGINT handling, exit code 75. |
+| `encoders/spec.py` | `EncoderSpec`, the `Encoder` protocol, `wrap()`, `check_encoder()`. |
+| `encoders/preprocess.py` | GPU resize, crop and normalize, matching PIL. |
+| `encoders/registry.py` | Names, entry points, `hf-hub:` models, `download`. |
+| `encoders/presets/` | One module per model family. |
+| `io/_h5.py`, `io/manifest.py`, `io/writer.py` | Atomic h5 files, manifests and the resume planner, the writer thread. |
+| `io/dataset.py` | `FeatureDataset`. |
+| `config.py` | `EmbedConfig`, sharding from the environment, `config_hash`. |
+| `cli.py`, `slurm.py`, `clusters/` | The `wsi-embed` command, `submit` and the cluster configs. |
+
+Tests live in `tests/unit`, `tests/integration`, `tests/parity` (gated weights) and `tests/benchmarks`. Run `./scripts/check.sh` before a PR: it lints, type checks, runs the tests and builds the docs.
 
 ## Adding an encoder
 

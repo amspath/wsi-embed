@@ -23,7 +23,9 @@ markdown_extensions:
   - pymdownx.superfences
 nav:
   - Home: index.md
+  - Helios guide: helios.md
   - Quickstart: quickstart.md
+  - Patching and tissue: patching.md
   - CLI reference: cli.md
   - Encoders: encoders.md
   - Presets: presets.md

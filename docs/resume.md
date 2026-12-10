@@ -18,27 +18,17 @@ On the first SIGTERM or SIGINT, a run stops reading new slides, writes the slide
 
 ## SLURM
 
-Write one Python script that embeds your cohort, then submit it. Each GPU runs the same script on its own share of the slides.
+Write one Python script that embeds your cohort, then submit it. Each GPU runs the same script on its own share of the slides. On Helios, the [Helios guide](helios.md) has the whole setup step by step.
 
 ```python
 # embed.py
 from glob import glob
 
-from wsi_patching import AttachROIs, PatchExtractor, RectROIfromXMLProvider, WSIGrid
 from wsi_embed import Embedder
 
 slides = sorted(glob("/data/cohort/*.svs"))
 
-
-def patching(paths):
-    return (
-        WSIGrid(paths, resolution=0.5, unit="mpp", use_gpu=True)
-        .then(AttachROIs([RectROIfromXMLProvider("/data/cohort/rois")]))
-        .then(PatchExtractor(tile_size=224, stride=224))
-    )
-
-
-emb = Embedder(["virchow2", "h-optimus-1"], patching=patching, batch_size={"virchow2": 128})
+emb = Embedder(["virchow2", "h-optimus-1"], batch_size={"virchow2": 128})
 emb.to_disk(slides, "/scratch/features", num_workers=8)
 ```
 
