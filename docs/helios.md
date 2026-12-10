@@ -140,6 +140,7 @@ See [Quickstart](quickstart.md#train-on-the-features) and the [On-disk format](f
 | Message | What to do |
 |---|---|
 | `HF_HUB_OFFLINE is set and these weights are not cached` | Run the `download` command it prints, on the login node. Check that the HF cache is on shared storage. |
+| `is gated and you are not logged in` or `has no access yet` | Follow the steps in the message: log in, request access on the model page it links, wait for approval, then run `download` again. |
 | `ran out of GPU memory at batch_size=...` | Lower `batch_size`, use fewer encoders per run, or a bigger GPU type. |
 | `has config hash ..., but the current config hashes to ...` | The settings or the version differ from the run that made this output dir. Use a new output dir. |
 | `tissue segmenter covers ...; adding stained and dark areas` | The segmenter missed tissue, often on IHC. The slide still runs. Check a few such slides with `visualize_audit` ([Patching and tissue](patching.md#check-what-is-read)). |

@@ -2,6 +2,7 @@
 
 ## 0.1.0 (2026-12-07)
 
+- A gated model that this account cannot reach fails with a short message: log in with `hf auth login` if needed, request access at the linked model page, then try again. `wsi-embed download` prints it without a traceback, and `scripts/env_check.py` links the page for repos with no access.
 - Docs: a Helios guide, a Patching and tissue page with the segmenter, its fallback and how to check it, install from GitHub until the PyPI release, and the quickstart and `examples/slurm_script.py` use the default patching.
 - The config hash covers `max_window_size`, and the default pipeline sets it to `(5000 // tile_size) * tile_size`. When a slide is resampled to the spec mpp, tile pixels depend on where read windows start. This changes the config hash, so dirs from earlier runs refuse to resume. Features from the default pipeline do not change.
 - `wsi-embed submit embed.py --gpus 8` (or `--gpus h100:8`): runs a Python script or a run config on SLURM as a job array, one GPU and shard per task, requeued on SIGTERM. `--cluster helios` (or `WSI_EMBED_CLUSTER=helios`) sets the partition and the CPUs and memory of each GPU type. Other clusters take a YAML file. It replaces `examples/slurm_array.sh`. `examples/slurm_script.py` shows such a script.

@@ -2,9 +2,11 @@
 
 from dataclasses import replace
 
+import httpx2
 import pytest
 import timm
 import torch
+from huggingface_hub.errors import GatedRepoError
 from torch import nn
 
 from wsi_embed import list_encoders, load_encoder, register_encoder, wrap
@@ -93,3 +95,21 @@ def test_download_fetches_only_hub_files(monkeypatch):
     registry.download_weights("whole", local_only=True)
     assert [kw["allow_patterns"] for _, kw in calls] == [["config.json"], None]
     assert calls[1][1]["local_files_only"]
+
+
+@pytest.mark.parametrize("status,hint", [(401, "hf auth login"), (403, "wait for approval")])
+def test_gated_repo_says_how_to_get_access(monkeypatch, status, hint):
+    def gated(repo, **kw):
+        response = httpx2.Response(status, request=httpx2.Request("GET", f"https://huggingface.co/{repo}"))
+        e = GatedRepoError("gated", response=response)
+        e.repo_id = repo
+        raise e
+
+    monkeypatch.setattr(registry, "snapshot_download", gated)
+    monkeypatch.setattr(timm, "create_model", lambda name, **kw: gated("org/model"))
+    spec = replace(VIT_TINY_RANDOM, name="gated", hub_repo="org/model", hub_revision="0" * 40)
+    register_encoder("gated", spec=spec)(load_encoder)
+    for call in (lambda: registry.download_weights("gated"), lambda: load_encoder("hf-hub:org/model", spec=spec)):
+        with pytest.raises(PermissionError, match="(?i)request access at https://huggingface.co/org/model") as info:
+            call()
+        assert hint in str(info.value)

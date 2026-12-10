@@ -3,18 +3,20 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from contextlib import contextmanager
 from difflib import get_close_matches
 from importlib.metadata import entry_points
 from typing import Any, NamedTuple
 
 from huggingface_hub import snapshot_download
-from huggingface_hub.errors import LocalEntryNotFoundError
+from huggingface_hub.errors import GatedRepoError, LocalEntryNotFoundError
 from torch import nn
 
 from wsi_embed.encoders.spec import Encoder, EncoderSpec, wrap
 
 ENTRY_POINT_GROUP = "wsi_embed.encoders"
 HF_HUB = "hf-hub:"
+LOGIN = "Make a read token at https://huggingface.co/settings/tokens and run `hf auth login` (or set HF_TOKEN)."
 
 
 class EncoderEntry(NamedTuple):
@@ -74,6 +76,21 @@ def encoder_spec(name: str) -> EncoderSpec | None:
     return _specs.get(name)
 
 
+@contextmanager
+def _gated_help():
+    """Turn a GatedRepoError into a PermissionError that says how to get access."""
+    try:
+        yield
+    except GatedRepoError as e:
+        url = f"https://huggingface.co/{e.repo_id}" if e.repo_id else "the model page on huggingface.co"
+        login = e.response is not None and e.response.status_code == 401
+        ask = f"Request access at {url}"
+        steps = f"{LOGIN} {ask} with that account" if login else f"{ask} and wait for approval"
+        why = "you are not logged in to Hugging Face" if login else "your Hugging Face account has no access yet"
+        raise PermissionError(f"{e.repo_id or 'This model'} is gated and {why}. {steps}. Then try again.") from e
+
+
+@_gated_help()
 def load_encoder(name: str, **overrides: Any) -> Encoder:
     if name.startswith(HF_HUB):
         return _hf_hub(name, **overrides)
@@ -100,11 +117,12 @@ def timm_hub(spec: EncoderSpec, **kwargs: Any) -> nn.Module:
     return timm.create_model(f"{HF_HUB}{spec.hub_repo}@{spec.hub_revision}", pretrained=True, **kwargs)
 
 
+@_gated_help()
 def download_weights(name: str, local_only: bool = False) -> str:
     """Fetch the pinned hub snapshot of `name` into the HF cache and return its dir.
 
     With `local_only`, raises LocalEntryNotFoundError if it is not cached. Raises ValueError if `name` has no pinned
-    hub weights.
+    hub weights, and PermissionError with the access steps if the repo is gated for this account.
     """
     spec = encoder_spec(name)
     if spec is None or spec.hub_repo is None:

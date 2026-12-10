@@ -191,7 +191,7 @@ def main(argv: Sequence[str] | None = None) -> None:
             "download": download,
         }
         tyro.extras.subcommand_cli_from_dict(commands, prog="wsi-embed", args=argv)
-    except (ValueError, FileNotFoundError) as e:
+    except (ValueError, FileNotFoundError, PermissionError) as e:
         sys.exit(f"wsi-embed: {e}")
     except subprocess.CalledProcessError as e:
         sys.exit(f"wsi-embed: {shlex.join(e.cmd)} exited with {e.returncode}")
