@@ -14,7 +14,7 @@ from wsi_embed.encoders.spec import EncoderSpec
 
 Precision = Literal["auto", "fp32", "fp16", "bf16", "bf16-weights"]
 SPEC_IGNORED = ("license", "gated", "sources")
-STAGE_IGNORED = frozenset({"slides", "use_gpu", "batch_size", "max_window_size"})
+STAGE_IGNORED = frozenset({"slides", "use_gpu", "batch_size"})
 
 
 @dataclass

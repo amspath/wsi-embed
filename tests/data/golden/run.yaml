@@ -4,7 +4,7 @@ groups:
 - - vit-tiny-random
 shards: 1
 versions:
-  wsi-embed: 0.0.1.dev54+g9ae51d46f
+  wsi-embed: 0.0.1.dev69+g16cfc5cc9.d20261210
   wsi-patching: 0.6.3
   torch: 2.15.0
   timm: 1.0.31
