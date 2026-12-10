@@ -23,7 +23,7 @@ classifiers = [
     "License :: OSI Approved :: MIT License",
 ]
 dependencies = [
-    "wsi-patching>=0.6.2",
+    "wsi-patching>=0.6.3",
     "torch",
     "timm",
     "huggingface_hub",
@@ -76,7 +76,7 @@ split-on-trailing-comma = false
 "tests/**/*.py" = ["E402"]
 
 [tool.ty.src]
-exclude = ["examples", ".upstream", ".claude"]
+exclude = ["examples", ".upstream", ".claude", "benchmarks/trident"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests/unit"]

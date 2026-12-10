@@ -29,7 +29,7 @@ def test_blank_slide_is_empty(blank_slide):
     assert feats.shape == (0, 192) and coords.shape == (0, 2) and coords.dtype == np.int64
 
 
-def test_noisy_glass_needs_the_low_contrast_filter(tmp_path):
+def test_default_drops_noisy_glass_that_otsu_keeps(tmp_path):
     glass = np.random.default_rng(0).normal(240, 4, (SIZE, SIZE, 3)).clip(0, 255).astype(np.uint8)
     slide = write_slide(tmp_path / "glass.tif", glass)
     otsu = (

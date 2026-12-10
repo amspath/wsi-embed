@@ -37,13 +37,13 @@ def test_golden_reads_and_every_key_is_documented(capsys):
         assert s.coords.shape == (rows[w].n_patches, 2) and s.coords.dtype == np.int32
         assert s.attrs["spec"] == cfg["spec"] and s.attrs["patching"] == cfg["patching"] and s.attrs["wsi_id"] == w
     assert rows["tissue"].n_patches > 0 and rows["blank"].n_patches == 0
-    assert "tissue_fraction" in read_h5(h5_path(d, "tissue")).columns
+    assert "slide.tile_size" in read_h5(h5_path(d, "tissue")).columns
     assert not (missing := sorted(k for k in keys if f"`{k}`" not in FORMAT)), f"not in docs/format.md: {missing}"
 
     verify(GOLDEN)
     assert capsys.readouterr().out.strip() == "ok"
     ds = FeatureDataset(d, labels={"blank": 0, "tissue": 1}, dim=192)
-    assert [(x.shape, w, y) for x, _, w, y in ds] == [((0, 192), "blank", 0), ((83, 192), "tissue", 1)]
+    assert [(x.shape, w, y) for x, _, w, y in ds] == [((0, 192), "blank", 0), ((51, 192), "tissue", 1)]
 
 
 def test_fresh_run_reproduces_golden(tmp_path):

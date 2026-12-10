@@ -1723,6 +1723,26 @@ wheels = [
 ]
 
 [[package]]
+name = "segmentation-models-pytorch"
+version = "0.6.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "huggingface-hub" },
+    { name = "numpy", version = "2.4.6", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version < '3.12'" },
+    { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
+    { name = "pillow" },
+    { name = "safetensors" },
+    { name = "timm" },
+    { name = "torch" },
+    { name = "torchvision" },
+    { name = "tqdm" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/40/b5/dfeb5742787921c61b61490dcf1b599247547e9468bbf01b303eed3e7ee4/segmentation_models_pytorch-0.6.0.tar.gz", hash = "sha256:5f90a7a43fac608f85a9dce66f65297d887605da9c2caafb44aa875c30180424", size = 104077, upload-time = "2026-10-26T16:44:36.527Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/53/90/1af6ca7308f616210d30e81270712e6a460971b5233f5b6d7b36ecfd739b/segmentation_models_pytorch-0.6.0-py3-none-any.whl", hash = "sha256:c46162221b5abe3bc296b222fbea8aa80d0b56e7130f7ddef654f707804534e2", size = 154621, upload-time = "2026-10-26T16:44:35.106Z" },
+]
+
+[[package]]
 name = "setuptools"
 version = "84.2.1"
 source = { registry = "https://pypi.org/simple" }
@@ -2104,14 +2124,14 @@ requires-dist = [
     { name = "tqdm" },
     { name = "ty", marker = "extra == 'dev'" },
     { name = "tyro" },
-    { name = "wsi-patching", specifier = ">=0.6.2" },
+    { name = "wsi-patching", specifier = ">=0.6.3" },
     { name = "wsi-patching", extras = ["gpu"], marker = "extra == 'gpu'" },
 ]
 provides-extras = ["dev", "gpu"]
 
 [[package]]
 name = "wsi-patching"
-version = "0.6.2"
+version = "0.6.3"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "fastslide" },
@@ -2123,14 +2143,15 @@ dependencies = [
     { name = "rtree" },
     { name = "webdataset" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/82/ca/a2d4436f3ddee8f677a9c24d602318ed128bb30863d81a9da41173b8ef5d/wsi_patching-0.6.2.tar.gz", hash = "sha256:119d8778270afbd9bcdf8ceed1224eaa9dda31b1d153e7907a4b07c1c1383f40", size = 6002062, upload-time = "2026-12-07T06:30:00.881Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/0c/dd/5c6d2949b375130a75c03d2b27f6b36984b8db97a142e843d67c35c21698/wsi_patching-0.6.3.tar.gz", hash = "sha256:95015237315efaf614193fb802b00fa66d156ff29f21bf27f0549993b408a87a", size = 25779528, upload-time = "2026-12-09T14:56:41.406Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/e3/ff/bce444f15b40161e6af66c4de4170954abb9183c20ae1e4a5364d11d7393/wsi_patching-0.6.2-py3-none-any.whl", hash = "sha256:5d1bcf5f92fb1543c5e66e03066aeef4c8140a72e42c2677dd705a0a695df086", size = 5831778, upload-time = "2026-12-07T06:29:59.517Z" },
+    { url = "https://files.pythonhosted.org/packages/ec/93/2defc2533cf33b4b79146037a9c13cdf232c418b3ff5883f0f57e0571cff/wsi_patching-0.6.3-py3-none-any.whl", hash = "sha256:68ab3c42f1406c697d2c2a3cbeebdbc72303d55baa59a8dcebf15f73eae4a90b", size = 25603962, upload-time = "2026-12-09T14:56:38.323Z" },
 ]
 
 [package.optional-dependencies]
 gpu = [
     { name = "cupy-cuda12x", marker = "sys_platform != 'darwin'" },
+    { name = "segmentation-models-pytorch" },
     { name = "torch" },
     { name = "torchvision" },
 ]

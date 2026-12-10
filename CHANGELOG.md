@@ -38,3 +38,4 @@
 - A signal no longer interrupts system calls in reader threads (an NVRTC header read on BeeGFS failed a slide), and failures after a signal are not recorded, so the slide reruns on resume.
 - `verbosity_level` on `Embedder` and `--verbosity-level` on `run` set the wsi-patching log level.
 - `docs/traceability.md` maps every claim in plan.md to the tests that prove it. `scripts/check_traceability.py` checks it in `scripts/check.sh`.
+- Depend on `wsi-patching>=0.6.3`. The default pipeline keeps the tiles that its tissue segmenter (`tissue_seg_v5`) marks on a slide thumbnail, and drops background from the tile plan, so it is never read. It replaces `LowContrastBackgroundFilter`, `OtsuFilter` and `PenArtifactFilter`, which kept most of the glass on CMU-1 and dropped tissue as pen. When the segmenter covers less than half of the stained area, as on IHC, it warns and keeps both masks. This changes the config hash and the golden output dir.

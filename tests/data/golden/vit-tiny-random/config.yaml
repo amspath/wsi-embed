@@ -1,5 +1,5 @@
 encoder: vit-tiny-random
-config_hash: 86faf1f0fd6c07cd
+config_hash: dd8e360fa1636295
 precision: auto
 dtype: float16
 compression: none
@@ -42,21 +42,17 @@ patching:
   resample_interpolation: lanczos
   resolution: 0.5
   unit: mpp
-- stage: PatchExtractor
-  dtype: uint8
-  roi_edge_policy: use_wsi_edge_policy
+- stage: TilePlanner
   stride: 64
   tile_selection_mode: any_overlap
   tile_size: 64
+- stage: PlanTissueFilter
+  min_coverage: 0.5
+  min_tissue_fraction: 0.5
+  model_file_path: assets/models/tissue_seg_v5.pt
+  thumbnail_min_side: 1024
+- stage: ReadWindowChunker
+- stage: RegionReadAndBatch
+  dtype: uint8
+  roi_edge_policy: use_wsi_edge_policy
   wsi_edge_policy: pad_with_zeros
-- stage: LowContrastBackgroundFilter
-  float_precision: float32
-  range_threshold: 0.2
-- stage: OtsuFilter
-  float_precision: float32
-  min_tissue_fraction: 0.0
-  num_bins: 256
-  tissue_is_darker: true
-- stage: PenArtifactFilter
-  diff_thresh: 5.0
-  max_pen_fraction: 0.01

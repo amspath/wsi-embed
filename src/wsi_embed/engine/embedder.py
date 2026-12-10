@@ -19,7 +19,8 @@ import torch
 import yaml
 from torch import Tensor
 from tqdm.auto import tqdm
-from wsi_patching import LowContrastBackgroundFilter, OtsuFilter, PatchExtractor, PenArtifactFilter, WSIGrid
+from wsi_patching import WSIGrid
+from wsi_patching.core.chunking_and_batching import ReadWindowChunker, RegionReadAndBatch, TilePlanner
 from wsi_patching.core.pipeline import Pipeline
 from wsi_patching.core.types.types import CollatedPatchBatch
 from wsi_patching.core.types.util_types import MetaColStorage
@@ -46,6 +47,7 @@ from wsi_embed.engine.runtime import (
 )
 from wsi_embed.engine.signals import EXIT_REQUEUE, GracefulExit
 from wsi_embed.engine.sink import Sink, SlideEnd, SlideFailed
+from wsi_embed.engine.tissue import PlanTissueFilter
 from wsi_embed.io._h5 import cleanup_stale_tmp
 from wsi_embed.io.manifest import ManifestRow, append_row, manifest_path, plan_work, write_yaml
 from wsi_embed.io.writer import WriterThread, save_slide
@@ -72,13 +74,16 @@ class SlideEmbedding:
 
 
 def default_pipeline(slides: Sequence[str], spec: EncoderSpec, use_gpu: bool = True) -> Pipeline:
-    """Unsealed default patching for `spec`: read at spec mpp, grid of spec tiles, drop glass, background and pen."""
+    """Unsealed default patching for `spec`: grid of spec tiles at spec mpp, keep the segmented tissue.
+
+    The tissue mask comes from a thumbnail, so background tiles are dropped from the plan and never read.
+    """
     return (
         WSIGrid(list(slides), resolution=spec.mpp, unit="mpp", fallback_mode="resample", use_gpu=use_gpu)
-        .then(PatchExtractor(tile_size=spec.tile_size, stride=spec.tile_size))
-        .then(LowContrastBackgroundFilter())
-        .then(OtsuFilter())
-        .then(PenArtifactFilter())
+        .then(TilePlanner(tile_size=spec.tile_size, stride=spec.tile_size))
+        .then(PlanTissueFilter())
+        .then(ReadWindowChunker())
+        .then(RegionReadAndBatch())
     )
 
 
