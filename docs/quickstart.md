@@ -7,27 +7,15 @@ Put the `to_disk` call in a script, `embed.py`:
 ```python
 from glob import glob
 
-from wsi_patching import LowContrastBackgroundFilter, OtsuFilter, PatchExtractor, WSIGrid
-
 from wsi_embed import Embedder
 
 slides = sorted(glob("/data/cohort/*.svs"))
 
-
-def patching(paths):
-    return (
-        WSIGrid(paths, resolution=0.5, unit="mpp", use_gpu=True)
-        .then(PatchExtractor(tile_size=224, stride=224))
-        .then(LowContrastBackgroundFilter())
-        .then(OtsuFilter())
-    )
-
-
-emb = Embedder(["virchow2", "h-optimus-1"], patching=patching)
+emb = Embedder(["virchow2", "h-optimus-1"])
 emb.to_disk(slides, "/scratch/features", num_workers=8)
 ```
 
-`patching` takes any [wsi-patching](https://github.com/amspath/wsi-patching-pipeline) pipeline, for example with ROIs or another tissue filter. See [Custom patching](extending.md#custom-patching). Leave it out and each encoder uses its preset's own patching.
+Each encoder reads the slide at its preset's mpp and tile size, and keeps the tiles that a tissue segmenter marks on a thumbnail. Background is never read. To check what is kept, or to use ROIs or your own filter, see [Patching and tissue](patching.md).
 
 This writes one HDF5 file per slide and encoder, under `/scratch/features/<encoder>/h5/`.
 
@@ -37,7 +25,7 @@ On a SLURM cluster, submit it over 6 GPUs:
 wsi-embed submit embed.py --cluster helios --gpus 2g.24gb:6 --time 08:00:00
 ```
 
-Each GPU embeds its own share of the slides, and a task that hits its time limit is requeued and resumes. `--cluster helios` sets the partition, CPUs and memory for Helios.
+Each GPU embeds its own share of the slides, and a task that hits its time limit is requeued and resumes. `--cluster helios` sets the partition, CPUs and memory for Helios. The [Helios guide](helios.md) walks through it from the start.
 
 On a local GPU, run it directly:
 
@@ -84,7 +72,7 @@ print(emb.failed)  # wsi_id -> error, for slides that failed
 | `device` | CUDA if available, else CPU | Where the models run. Patching runs on the GPU when the device is CUDA. |
 | `batch_size` | 256 | Model batch size, an int or a dict by encoder name. |
 | `precision` | `auto` | `auto` uses each preset's autocast. `fp32`, `fp16`, `bf16`, or `bf16-weights` for speed. |
-| `patching` | from the spec | A factory for your own wsi-patching pipeline. See [Extending](extending.md). |
+| `patching` | from the spec | A factory for your own wsi-patching pipeline. See [Patching and tissue](patching.md). |
 | `keep_meta` | `False` | Keep per-tile metadata columns from the pipeline. |
 | `progress` | `True` | Show a progress bar. |
 | `profile` | `False` | Print a table of time per stage at the end of a run. |

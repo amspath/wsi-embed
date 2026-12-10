@@ -13,56 +13,54 @@ Status: alpha. The on-disk format is frozen.
 
 - Presets that copy each model's reference setup: `uni2-h`, `virchow2`, `virchow2-cls`, `h-optimus-1`, `conch-v1.5`, `pathryoshka-b` and `resnet50-tv`. Each is pinned to a hub commit and checked against its reference (cosine >= 0.999).
 - Any timm hub model (`hf-hub:org/model`) or any `nn.Module` through `wrap()`.
-- Patching, tissue filtering and preprocessing on the GPU. One thread feeds the models fixed-size batches across slide boundaries, with optional `torch.compile` and CUDA graphs.
+- Tissue detection with wsi-patching's tissue segmenter on a slide thumbnail. Background tiles are dropped before they are read. When the segmenter misses tissue, as on some IHC slides, it warns and falls back to the stained area.
+- Patching and preprocessing on the GPU. One thread feeds the models fixed-size batches across slide boundaries, with optional `torch.compile` and CUDA graphs.
 - Several encoders in one run. Encoders that read the slide the same way share one read pass.
 - HDF5 output in CLAM / TRIDENT naming (`features`, `coords`). Resume per `(slide, encoder)`, sharding over processes, and a clean exit on SIGTERM for SLURM requeue.
+- `wsi-embed submit` runs a script as a SLURM job array, one GPU per task, with a built-in config for Helios.
 - `FeatureDataset` for training on the stored features.
-- Any [wsi-patching](https://github.com/amspath/wsi-patching-pipeline) pipeline, for example with ROIs or another tissue filter.
+- Any [wsi-patching](https://github.com/amspath/wsi-patching-pipeline) pipeline, for example with ROIs.
 
 ## Install
 
-Needs Python 3.11 or newer.
+Needs Python 3.11 or newer and, for the GPU, CUDA 12. wsi-embed is not on PyPI yet. Install it from GitHub:
 
 ```bash
-pip install "wsi-embed[gpu]"
+uv add "wsi-embed[gpu] @ git+https://github.com/amspath/wsi-embed"
 ```
 
-The `gpu` extra adds cupy (CUDA 12), so patching runs on the GPU. Without it, everything runs on the CPU.
+or with pip:
 
-The foundation-model presets are gated on Hugging Face. Accept each model's license on its hub page, set `HF_TOKEN`, and fetch the weights:
+```bash
+pip install "wsi-embed[gpu] @ git+https://github.com/amspath/wsi-embed"
+```
+
+The `gpu` extra adds cupy, so patching runs on the GPU. Without it, everything runs on the CPU.
+
+The foundation-model presets are gated on Hugging Face. Accept each model's license on its hub page, log in with `hf auth login` (or set `HF_TOKEN`), and fetch the weights:
 
 ```bash
 wsi-embed download uni2-h virchow2
 ```
 
+On Helios, follow the [Helios guide](https://amspath.github.io/wsi-embed/helios/).
+
 ## Quickstart
 
-Embed a cohort to disk with two encoders and your own patching. Put the `to_disk` call in a script, `embed.py`:
+Embed a cohort to disk with two encoders. Put the `to_disk` call in a script, `embed.py`:
 
 ```python
 from glob import glob
-
-from wsi_patching import LowContrastBackgroundFilter, OtsuFilter, PatchExtractor, WSIGrid
 
 from wsi_embed import Embedder
 
 slides = sorted(glob("/data/cohort/*.svs"))
 
-
-def patching(paths):
-    return (
-        WSIGrid(paths, resolution=0.5, unit="mpp", use_gpu=True)
-        .then(PatchExtractor(tile_size=224, stride=224))
-        .then(LowContrastBackgroundFilter())
-        .then(OtsuFilter())
-    )
-
-
-emb = Embedder(["virchow2", "h-optimus-1"], patching=patching)
+emb = Embedder(["virchow2", "h-optimus-1"])
 emb.to_disk(slides, "/scratch/features", num_workers=8)
 ```
 
-`patching` takes any [wsi-patching](https://github.com/amspath/wsi-patching-pipeline) pipeline, for example with ROIs or another tissue filter. See [Custom patching](https://amspath.github.io/wsi-embed/extending/#custom-patching). Leave it out and each encoder uses its preset's own patching.
+Each encoder reads the slide as its preset says, and keeps the tiles the tissue segmenter marks. To check what is kept, or to use ROIs or your own filter, see [Patching and tissue](https://amspath.github.io/wsi-embed/patching/).
 
 On a SLURM cluster, submit it over 6 GPUs:
 
@@ -108,16 +106,18 @@ Runnable versions of these are in [examples/](https://github.com/amspath/wsi-emb
 
 The docs are at [amspath.github.io/wsi-embed](https://amspath.github.io/wsi-embed/).
 
+- [Helios guide](https://amspath.github.io/wsi-embed/helios/): from zero to features on Helios, step by step.
 - [Quickstart](https://amspath.github.io/wsi-embed/quickstart/): `Embedder` options, `embed`, `to_disk` and `FeatureDataset`.
+- [Patching and tissue](https://amspath.github.io/wsi-embed/patching/): the default pipeline, the tissue segmenter, checking what is read, and your own pipeline.
 - [CLI reference](https://amspath.github.io/wsi-embed/cli/): `run`, `submit`, `status`, `verify`, `inspect`, `list-encoders` and `download`.
 - [Encoders](https://amspath.github.io/wsi-embed/encoders/) and [presets](https://amspath.github.io/wsi-embed/presets/): the encoder contract and each preset's settings.
 - [On-disk format](https://amspath.github.io/wsi-embed/format/): the files `to_disk` writes.
 - [Resume and SLURM](https://amspath.github.io/wsi-embed/resume/): a script on many GPUs with `submit`, crashes, requeues and sharding.
-- [Extending](https://amspath.github.io/wsi-embed/extending/): your own encoders, entry points and custom patching.
+- [Extending](https://amspath.github.io/wsi-embed/extending/): your own encoders and entry points.
 - [Architecture](https://amspath.github.io/wsi-embed/architecture/): a short tour of the code.
 
 [plan.md](https://github.com/amspath/wsi-embed/blob/main/plan.md) holds the design and [steps.md](https://github.com/amspath/wsi-embed/blob/main/steps.md) the build order and status.
 
 ## License
 
-MIT, see [LICENSE](https://github.com/amspath/wsi-embed/blob/main/LICENSE). The model weights have their own licenses: the foundation-model presets are CC-BY-NC-ND-4.0, `resnet50-tv` is BSD-3-Clause. `wsi-embed list-encoders --verbose` shows them.
+MIT, see [LICENSE](https://github.com/amspath/wsi-embed/blob/main/LICENSE). The model weights have their own licenses: the foundation-model presets are CC-BY-NC-ND-4.0, `resnet50-tv` is BSD-3-Clause. `wsi-embed list-encoders --verbose` shows them. The tissue segmenter's weights ship with wsi-patching under Apache 2.0.

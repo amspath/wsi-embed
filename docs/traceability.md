@@ -37,7 +37,7 @@ The line numbers point at plan.md as of v0.1.0.
 | 17 | 40 | `CollatedPatchBatch` exposes the level-0 scale, so coords map to level 0. | `integration/test_embed.py::test_coords_map_to_slide_pixels`, `integration/test_groups.py::test_other_tile_size_makes_two_groups`, `integration/test_real_slide.py::test_real_slide_on_gpu` |
 | 18 | 41 | `SlideFailed` reaches the consumer, so the manifest records failures. | `integration/test_sink.py::test_cpu_events_and_totals`, `integration/test_to_disk.py::test_corrupt_slide_fails_and_retries` |
 | 19 | 42 | Producers run on their own CUDA streams, and each batch carries a `ready_event`. | `integration/test_sink.py::test_gpu_waits_on_consumer_stream` |
-| 20 | 44 | wsi-embed needs `wsi-patching>=0.6.0`. | untested: a dependency bound in `pyproject.toml`, now `>=0.6.2`. `uv lock --check` guards it. |
+| 20 | 44 | wsi-embed needs `wsi-patching>=0.6.0`. | untested: a dependency bound in `pyproject.toml`, now `>=0.6.3`. `uv lock --check` guards it. |
 
 ## Package layout
 

@@ -16,6 +16,8 @@ wsi-embed run --config embed.yaml --retry-failed
 
 Every flag is a field of `EmbedConfig`, so `--config embed.yaml` loads the same fields from YAML. Flags after `--config` override it.
 
+`run` always uses each preset's default patching with the tissue segmenter. For ROIs or your own pipeline, write a Python script (see [Patching and tissue](patching.md)) and run it with `python` or `submit`.
+
 | Flag | Default | Meaning |
 |---|---|---|
 | `--slides` | | Slide paths, globs, or one CSV with `slide_id,path`. |

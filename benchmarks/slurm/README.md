@@ -18,8 +18,7 @@ If the cluster wants a GPU type, set `export SBATCH_GRES=gpu:2g.24gb:1` (or `gpu
 ## 1. Prepare (login node, a few minutes)
 
 ```bash
-git fetch origin claude/multi-gpu-scripts-2a49ae
-git switch claude/multi-gpu-scripts-2a49ae
+git switch main && git pull
 bash benchmarks/slurm/prepare.sh
 ```
 
