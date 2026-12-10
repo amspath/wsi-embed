@@ -23,7 +23,7 @@ Reading, tissue filtering and patching come from [wsi-patching](https://github.c
 
 **Patching pipeline**: a wsi-patching pipeline. By default it is built from the spec (`default_pipeline` in `engine/embedder.py`): read at `spec.mpp`, plan a grid of `spec.tile_size` tiles, keep the tiles a tissue segmenter marks on a slide thumbnail, then read only those. You can pass your own pipeline instead. See [Patching and tissue](patching.md).
 
-**`PlanTissueFilter`** (`engine/tissue.py`): a wsi-patching `Stage` on the tile plan. It runs wsi-patching's segmenter once per slide on a thumbnail, and drops tiles less than half covered by the mask. When the mask covers less than half of the stained area, it warns and adds the stained and dark areas. Because it works on the plan, background tiles are never read.
+**`PlanTissueFilter`** (wsi-patching, with `fallback=True`): a `Stage` on the tile plan. It runs wsi-patching's segmenter once per slide on a thumbnail, and drops tiles less than half covered by the mask. When the mask covers less than half of the stained area, it warns and adds the stained and dark areas. Because it works on the plan, background tiles are never read.
 
 **Config hash**: a short hash of everything that changes the numbers on disk. That is the spec (minus license and sources), the patching pipeline, precision and output dtype. Batch size, workers and paths do not count. A run refuses to write into an output folder made with a different hash.
 
@@ -57,7 +57,6 @@ Only one thread calls the models, always with the same batch size. That keeps th
 | Module | What it holds |
 |---|---|
 | `engine/embedder.py` | `Embedder`, `SlideEmbedding`, `default_pipeline`, grouping, `to_disk`. |
-| `engine/tissue.py` | `PlanTissueFilter` and its fallback masks. |
 | `engine/sink.py` | The wsi-patching sink that hands batches and slide events to the consumer. |
 | `engine/batcher.py` | Fixed-size batches across slides, and per-slide reassembly. |
 | `engine/runtime.py` | Device pick, precision plans, `torch.compile`, warmup, async device-to-host copies, timings. |

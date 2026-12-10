@@ -21,7 +21,7 @@ import yaml
 from huggingface_hub import is_offline_mode
 from torch import Tensor
 from tqdm.auto import tqdm
-from wsi_patching import WSIGrid
+from wsi_patching import PlanTissueFilter, WSIGrid
 from wsi_patching.core.chunking_and_batching import ReadWindowChunker, RegionReadAndBatch, TilePlanner
 from wsi_patching.core.pipeline import Pipeline
 from wsi_patching.core.types.types import CollatedPatchBatch
@@ -49,7 +49,6 @@ from wsi_embed.engine.runtime import (
 )
 from wsi_embed.engine.signals import EXIT_REQUEUE, GracefulExit
 from wsi_embed.engine.sink import Sink, SlideEnd, SlideFailed
-from wsi_embed.engine.tissue import PlanTissueFilter
 from wsi_embed.io._h5 import cleanup_stale_tmp
 from wsi_embed.io.manifest import ManifestRow, append_row, manifest_path, plan_work, write_yaml
 from wsi_embed.io.writer import WriterThread, save_slide
@@ -84,7 +83,7 @@ def default_pipeline(slides: Sequence[str], spec: EncoderSpec, use_gpu: bool = T
     return (
         WSIGrid(list(slides), resolution=spec.mpp, unit="mpp", fallback_mode="resample", use_gpu=use_gpu)
         .then(TilePlanner(tile_size=t, stride=t))
-        .then(PlanTissueFilter())
+        .then(PlanTissueFilter(fallback=True))
         .then(ReadWindowChunker(max_window_size=5000 // t * t))
         .then(RegionReadAndBatch())
     )

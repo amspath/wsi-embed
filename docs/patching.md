@@ -9,7 +9,7 @@ Each encoder's spec sets the resolution and tile size. With no `patching=`, wsi-
 ```python
 WSIGrid(slides, resolution=spec.mpp, unit="mpp", fallback_mode="resample")
     .then(TilePlanner(tile_size=spec.tile_size, stride=spec.tile_size))
-    .then(PlanTissueFilter())
+    .then(PlanTissueFilter(fallback=True))
     .then(ReadWindowChunker(max_window_size=5000 // spec.tile_size * spec.tile_size))
     .then(RegionReadAndBatch())
 ```
@@ -24,14 +24,14 @@ Patching runs on the GPU when the encoders run on CUDA, and on the CPU otherwise
 
 ## The tissue segmenter
 
-`PlanTissueFilter` (in `wsi_embed.engine.tissue`) uses wsi-patching's `tissue_seg_v5`, a U-Net++ that runs once per slide on a thumbnail with a short side of 1024 px. Its weights ship inside wsi-patching under Apache 2.0, so there is nothing to download. It gives the same tiles and pixels as wsi-patching's `TissueSegmentationFilter`, but that filter runs after the read.
+`PlanTissueFilter` (in wsi-patching since 0.6.4) uses `tissue_seg_v5`, a U-Net++ that runs once per slide on a thumbnail with a short side of 1024 px. Its weights ship inside wsi-patching under Apache 2.0, so there is nothing to download. It gives the same tiles and pixels as wsi-patching's `TissueSegmentationFilter`, but that filter runs after the read.
 
 There is no pen filter. `PenArtifactFilter` dropped a third of the tissue on clean H&E and all of it on trichrome.
 
-On some slides the segmenter misses most of the tissue, such as IHC or images with no glass in view. So the filter checks its mask against the stained area of the thumbnail (HSV saturation above 0.05). When the mask covers less than half of it, the filter warns:
+On some slides the segmenter misses most of the tissue, such as IHC or images with no glass in view. So with `fallback=True`, which the default sets, the filter checks its mask against the stained area of the thumbnail (HSV saturation above 0.05). When the mask covers less than half of it, the filter warns:
 
 ```
-tissue segmenter covers 3.1% of /data/ihc_01.svs, but 41.0% is stained; adding stained and dark areas
+tissue segmenter covers 3.1% of the slide, but 41.0% is stained; adding stained and dark areas
 ```
 
 and also keeps the stained area and every pixel at least 4 grey levels darker than the glass. This catches pale IHC tissue with little colour. The slide still succeeds. If you see this warning on many slides, check a few of them as shown below.
@@ -64,11 +64,10 @@ To keep the default and change one thing, build it yourself. This one adds recta
 
 ```python
 from wsi_patching import (
-    AttachROIs, ReadWindowChunker, RectROIfromXMLProvider, RegionReadAndBatch, TilePlanner, WSIGrid,
+    AttachROIs, PlanTissueFilter, ReadWindowChunker, RectROIfromXMLProvider, RegionReadAndBatch, TilePlanner, WSIGrid,
 )
 
 from wsi_embed import Embedder
-from wsi_embed.engine.tissue import PlanTissueFilter
 
 
 def patching(paths):
@@ -76,7 +75,7 @@ def patching(paths):
         WSIGrid(paths, resolution=0.5, unit="mpp", fallback_mode="resample", use_gpu=True)
         .then(AttachROIs([RectROIfromXMLProvider("/data/cohort/rois")]))
         .then(TilePlanner(tile_size=224, stride=224))
-        .then(PlanTissueFilter(min_tissue_fraction=0.25))
+        .then(PlanTissueFilter(min_tissue_fraction=0.25, fallback=True))
         .then(ReadWindowChunker(max_window_size=4928))
         .then(RegionReadAndBatch())
     )

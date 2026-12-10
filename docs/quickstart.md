@@ -7,10 +7,9 @@ Embed a cohort with two encoders and the default patching, written out. Put the 
 ```python
 from glob import glob
 
-from wsi_patching import ReadWindowChunker, RegionReadAndBatch, TilePlanner, WSIGrid
+from wsi_patching import PlanTissueFilter, ReadWindowChunker, RegionReadAndBatch, TilePlanner, WSIGrid
 
 from wsi_embed import Embedder
-from wsi_embed.engine.tissue import PlanTissueFilter
 
 slides = sorted(glob("/data/cohort/*.svs"))
 
@@ -19,7 +18,7 @@ def patching(paths):
     return (
         WSIGrid(paths, resolution=0.5, unit="mpp", fallback_mode="resample", use_gpu=True)
         .then(TilePlanner(tile_size=224, stride=224))
-        .then(PlanTissueFilter())
+        .then(PlanTissueFilter(fallback=True))
         .then(ReadWindowChunker(max_window_size=4928))
         .then(RegionReadAndBatch())
     )
