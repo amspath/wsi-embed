@@ -1,5 +1,5 @@
 encoder: vit-tiny-random
-config_hash: 07ddab0b7fb5950e
+config_hash: 57d64e9b6e7dd2a2
 precision: auto
 dtype: float16
 compression: none
@@ -47,6 +47,7 @@ patching:
   tile_selection_mode: any_overlap
   tile_size: 64
 - stage: PlanTissueFilter
+  fallback: true
   min_coverage: 0.5
   min_tissue_fraction: 0.5
   model_file_path: assets/models/tissue_seg_v5.pt

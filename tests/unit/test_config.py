@@ -11,7 +11,7 @@ from wsi_embed.config import SPEC_IGNORED, EmbedConfig, config_hash, describe_pi
 from wsi_embed.encoders.presets.test_models import VIT_TINY_RANDOM as SPEC
 from wsi_embed.engine.embedder import default_pipeline
 
-GOLDEN = "07ddab0b7fb5950e"
+GOLDEN = "57d64e9b6e7dd2a2"
 
 
 def patching(spec=SPEC, slides=("a.tif",), use_gpu=False):
