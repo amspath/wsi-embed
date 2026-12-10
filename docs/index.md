@@ -11,10 +11,10 @@ Status: alpha. The on-disk format is frozen.
 
 ## Install
 
-wsi-embed is not on PyPI yet. Install it from GitHub:
+Install it from PyPI:
 
 ```bash
-uv add "wsi-embed[gpu] @ git+https://github.com/amspath/wsi-embed"
+uv add "wsi-embed[gpu]"
 ```
 
 Python 3.11 or newer. The `gpu` extra adds cupy for CUDA 12, so patching runs on the GPU. Without it, everything runs on the CPU, which is fine for tests and small slides.

@@ -1,19 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.1.0 (2026-12-10)
 
+- First PyPI release. Install with `uv add "wsi-embed[gpu]"` or `pip install "wsi-embed[gpu]"`.
 - `Embedder(preview="previews/{group}/{slide_id}.png")` and `wsi-embed run --preview` write a PNG per slide of the tiles kept and dropped, with wsi-patching's `SlidePreview`. Depend on `wsi-patching>=0.6.5`. `SlidePreview` stages are left out of the config hash.
-
 - Depend on `wsi-patching>=0.6.4`, which has `PlanTissueFilter`. The default pipeline uses it with `fallback=True`, and `wsi_embed.engine.tissue` is gone: import `PlanTissueFilter` from `wsi_patching`. Tiles do not change, but the new `fallback` param changes the config hash, so dirs from earlier runs refuse to resume. With `keep_meta`, tiles carry a `segmenter_tissue_fraction` column.
 - `uni2-h` and `resnet50-tv` run under fp16 autocast, not fp32, and their `preset_version` is 2. `uni2-h` is 5.6 times faster and `resnet50-tv` 2.5 times, with min cosine 0.9997 to fp32 and the same linear probe result. This changes their config hash, so their dirs from earlier runs refuse to resume.
 - `precision="fp16-weights"` casts the weights to fp16, up to 25% faster than `fp16` on the smaller ViTs with the same drift. It is not faster on `h-optimus-1`.
 - `precision="bf16"` and `"bf16-weights"` warn. They drift more than fp16 and are not faster.
 - `benchmarks/precision/bench_precision.py` measures speed, drift and a linear probe for each precision and preset. `docs/precision.md` shows the results.
-
-## 0.1.0 (2026-12-07)
-
 - A gated model that this account cannot reach fails with a short message: log in with `hf auth login` if needed, request access at the linked model page, then try again. `wsi-embed download` prints it without a traceback, and `scripts/env_check.py` links the page for repos with no access.
-- Docs: a Helios guide, a Patching and tissue page with the segmenter, its fallback and how to check it, install from GitHub until the PyPI release, and the quickstart and `examples/slurm_script.py` use the default patching.
+- Docs: a Helios guide, a Patching and tissue page with the segmenter, its fallback and how to check it, and the quickstart and `examples/slurm_script.py` use the default patching.
 - The config hash covers `max_window_size`, and the default pipeline sets it to `(5000 // tile_size) * tile_size`. When a slide is resampled to the spec mpp, tile pixels depend on where read windows start. This changes the config hash, so dirs from earlier runs refuse to resume. Features from the default pipeline do not change.
 - `wsi-embed submit embed.py --gpus 8` (or `--gpus h100:8`): runs a Python script or a run config on SLURM as a job array, one GPU and shard per task, requeued on SIGTERM. `--cluster helios` (or `WSI_EMBED_CLUSTER=helios`) sets the partition and the CPUs and memory of each GPU type. Other clusters take a YAML file. It replaces `examples/slurm_array.sh`. `examples/slurm_script.py` shows such a script.
 - `to_disk` reads its shard from the SLURM array and `srun` task when `RANK` and `WORLD_SIZE` are not set, and logs it. `python -m wsi_embed` runs the CLI.
